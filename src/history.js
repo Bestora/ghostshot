@@ -41,6 +41,7 @@ export function recordFilm(s) {
   const last = film.recent.at(-1)
   if (!hit && last && s.time - last.time < 1 / 35) return
   const snapshot = {
+    cue: s.director?.current ?? null,
     time: s.time,
     players: s.players.map(({ id, x, y, z, yaw, pitch, roll, weapon, zoom, draw, lastFire, dead }) => ({
       id,

@@ -12,11 +12,21 @@ Open [Ghostshot on GitHub Pages](https://bestora.github.io/ghostshot/) in its ow
 
 1. Connect Xbox controllers over USB or Bluetooth. Press **A** on each one to join.
 2. Choose a mode with **X**. Use **Y** or **RB** for the next map and **LB** for the previous one.
-3. While **Start Game** is selected, press left or right to cycle through eight player styles. Press **Menu ☰** to start.
+3. While **Start Game** is selected, press left or right to cycle through 16 player styles, including 12 anime characters. Press **Menu ☰** to start.
 
 The game uses English by default and switches to German for German browser locales. In **Settings → Language**, select **Auto**, **English** or **Deutsch**. The language applies to everyone on the same screen. The browser remembers the choice when local storage is available.
 
 If a controller disconnects, the game pauses. Press **A** on a replacement controller to reclaim the missing slot and **Menu ☰** to resume.
+
+## Screenshots
+
+| Four controllers in the lobby | Four-player split screen in Penny Palace |
+|---|---|
+| ![Yuzu, Astra, Pip and Coral in the lobby](docs/screenshots/lobby.png) | ![Four viewpoints around the claw machine and piano keys](docs/screenshots/penny-palace.png) |
+| **Moon gravity over Neon City** | **The claw machine in Zombie co-op** |
+| ![A floating astronaut and moon over Neon City](docs/screenshots/moon.png) | ![A pink axolotl above the pinball lane](docs/screenshots/claw.png) |
+| **Bubble Bath** | **Cookie Factory** |
+| ![Two giant ducks, the Pufferfish and the Plunger](docs/screenshots/bubble-bath.png) | ![A cookie chef and a croissant in running shoes](docs/screenshots/cookie-factory.png) |
 
 ## Controls
 
@@ -40,10 +50,23 @@ With **Start Game** selected, move up to the player slots and up again for Setti
 
 ## Modes
 
-- **Gun Game** advances one stage per kill. The sequence is Rocket, Swarm, Comet, Vortex, Prism, Pinball, Double Helix, Discus, Lance, Fan Shot, Grenade, Saw, Bow, Pulsar and Blade. The last kill requires melee. The blade wielder becomes visible for half a second at random intervals of three to seven seconds.
+- **Gun Game** advances one stage per kill. Everyone gets the same 15 stages drawn from 20 weapons. The round starts with Rocket and ends with Pulsar and Blade. In **Settings → Gun Game → Classic**, the fixed order is Rocket, Swarm, Comet, Vortex, Prism, Pinball, Double Helix, Discus, Lance, Fan Shot, Grenade, Saw, Bow, Pulsar and Blade. The last kill requires melee. The blade wielder becomes visible for half a second at random intervals of three to seven seconds.
 - **Free-for-all** lets you switch weapons at will. Set the winning score in Settings.
 - **Roguelike** gives each player three lives and a random weapon. Both players get new weapons after a kill. Choose one of three upgrades at the start and after each kill. The middle option is selected after six seconds. Last survivor wins.
 - **Zombie co-op** gives your team five waves, three health points each and a final boss. Friendly fire is disabled. Stay within 2.2 metres of a downed teammate for 1.25 seconds to revive them with two health points. Standing players recover one point between waves.
+
+## Weapons and special ammo
+
+Pufferfish swells as it flies. Popcorn bursts into eight kernels after six metres or on hitting a wall. Leapfrog skips along the floor. Ice Cream fires three scoops in succession, so sweep your aim as you fire. Plunger sticks to a wall and detonates a second later.
+
+Eight crates spawn around the arena. A new crate replaces your current ammo. The counter shows how many trigger pulls are left before unlimited regular ammo takes over. Special ammo can be switched off in Settings or while paused.
+
+| Ammo | Shots | Effect |
+|---|---|---|
+| Nitro | 6 | Projectiles travel 60% faster |
+| Rubber | 5 | Adds two bounces |
+| Twin | 4 | Fires a second copy of the volley |
+| Blast | 3 | Adds an explosion or expands an existing blast |
 
 ## Visibility, power-ups and impact
 
@@ -64,7 +87,7 @@ Press **RB** in Settings or while paused to toggle Impact Frames. The first shot
 
 ## Arenas
 
-All 13 arenas have distinct layouts in a 52 × 52 footprint. Each has at least two tunnels, elevated routes and four moving platforms. Jump diagonally toward a wall and keep moving along it to wall-run. Jump again to push off.
+All 16 arenas have distinct layouts in a 52 × 52 footprint. Each has at least two tunnels, elevated routes and four moving platforms. Jump diagonally toward a wall and keep moving along it to wall-run. Jump again to push off.
 
 Press **A** on a gold launch pad to reach the rooftops. Press **X** on a portal to travel to the matching ring. Portals take three seconds to recharge.
 
@@ -83,8 +106,22 @@ Press **A** on a gold launch pad to reach the rooftops. Press **X** on a portal 
 | Superheroes | Drop from the viaduct to the boulevard and explore three subway tunnels | Portal |
 | Cherry Blossom Valley | Cross the torii gates to the rock garden or wade through the river | Portal |
 | Space Snacks | Loop round the drive-throughs or use the express chute overhead | Portal |
+| Bubble Bath | Follow the tub rim or climb the soap bars to the shower rail | Portal |
+| Cookie Factory | Race through three ovens or take the wafer steps to the icing station | Launch pad |
+| Penny Palace | Hop up five piano keys to the claw gantry over the pinball lane | Launch pad |
 
-Shots and collisions can send balls, tables, chairs and parasols flying. Toggle alien tractor beams with **LT** and dinosaur shock waves with **RT** in Settings or while paused. Both scenarios can run together.
+Shots and collisions can send balls, tables, chairs and parasols flying.
+
+## Scenarios
+
+Open **Settings → Scenarios** or the same menu while paused. Pick **Up next** to queue an event or let the game draw every enabled scenario once before repeating. **LT** toggles aliens and **RT** toggles dinosaurs here.
+
+The first event starts after 6–10 seconds. A three-second countdown announces each event. Only one runs at a time. **Break** sets the gap between them to 4–7, 7–14 (default) or 18–30 seconds.
+
+- **Moon gravity** opens your first match. For 14 seconds, gravity drops to 30%. Steer in the air and watch loose objects drift back down.
+- **Duck parade**, **Aliens** and **Dinosaurs** send ducks across the streets, pull players into tractor beams or send a shock wave across the ground.
+- **Black ice**, **Crosswind**, **Jelly traps** and **Sugar rush** affect braking, push you sideways, slow you in puddles or speed everyone up.
+- **Geysers** lift you on water jets. **Vacuum squid** pulls you toward a moving point. **Time bubble** slows projectiles. **Jackpot** deals everyone the same special ammo if enabled.
 
 ## Recaps
 
@@ -117,4 +154,4 @@ Run `npm test` to build into `staging/` and run Playwright on port 3100. Install
 
 ## Assets
 
-Three.js renders the arenas. The modules in `src/` generate scenery, player art and weapon models. Nightshift, the eleven theme tracks and the sound effects were created for Ghostshot. Fontsource supplies local copies of Press Start 2P and Space Grotesk.
+Three.js renders the arenas. The modules in `src/` generate scenery, player art and weapon models. Nightshift, the fourteen theme tracks and the sound effects were created for Ghostshot. Fontsource supplies local copies of Press Start 2P and Space Grotesk.

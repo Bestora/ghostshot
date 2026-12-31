@@ -42,7 +42,7 @@ test('weapon kick starts with firing, settles during sustained fire and does not
 
 test('all themes keep the arena size, named weapons, music, shots and working moving decks', () => {
   expect(halfSize).toBe(26)
-  expect(maps).toHaveLength(13)
+  expect(maps).toHaveLength(16)
   for (const [arena, map] of maps.entries()) {
     const s = game({ arena })
     expect(s.activeArena).toBe(arena)
@@ -63,26 +63,27 @@ test('all themes keep the arena size, named weapons, music, shots and working mo
   }
 })
 
-test('aliens and dinosaur hazards work independently and together', () => {
-  const s = game()
-  expect(schedule(s, 6)).toEqual({ beams: [], stomp: undefined })
-  s.aliens = true
-  expect(schedule(s, 6).beams).toHaveLength(2)
-  expect(schedule(s, 6).stomp).toBeUndefined()
-  s.dinosaurs = true
-  const both = schedule(s, 6)
-  expect(both.beams).toHaveLength(2)
-  expect(both.stomp.radius).toBeGreaterThan(0)
-  const p = s.players[0]
-  Object.assign(p, { x: both.beams[0].x, z: both.beams[0].z })
-  hazard(p, both, 6)
+test('alien and dinosaur hazards take separate turns, including in playback', () => {
+  const s = game({ aliens: true, dinosaurs: true })
+  const [p] = s.players
+  const alien = { id: 'aliens', start: 10, end: 19, seed: 0 }
+  const dino = { id: 'dinosaurs', start: 28, end: 35, seed: 0 }
+  const saucers = schedule(s, 16, alien)
+  expect(saucers.beams).toHaveLength(2)
+  expect(saucers.stomp).toBeUndefined()
+  Object.assign(p, { x: saucers.beams[0].x, z: saucers.beams[0].z })
+  hazard(p, saucers, 16)
   expect(p.beamed).toBe(true)
   expect(p.vy).toBeGreaterThan(0)
-  s.aliens = false
+  expect(schedule(s, 19, alien).beams).toEqual([])
   Object.assign(p, { x: 0, z: 0, grounded: true, vy: 0 })
-  s.time = 1.5 + 24 / 11
-  hazard(p, schedule(s), s.time)
+  const time = dino.start + 1.5 + 24 / 11
+  const rex = schedule(s, time, dino)
+  expect(rex.beams).toEqual([])
+  expect(rex.stomp.radius).toBeCloseTo(24)
+  hazard(p, rex, time)
   expect(p.grounded).toBe(false)
+  expect(p.beamed).toBe(false)
   expect(p.vy).toBeGreaterThan(0)
 })
 

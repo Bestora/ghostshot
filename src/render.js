@@ -3,6 +3,7 @@ import { hordeModels } from './horde.js'
 import { offer } from './rogue.js'
 import { district } from './themes/index.js'
 import { customizeWeapon, themeName } from './themeWeapons.js'
+import { showCue } from './scenarios.js'
 import { eventModels } from './events.js'
 import { deckModels } from './movers.js'
 import { propModels } from './props.js'
@@ -17,7 +18,7 @@ import { wildModel, animateWild } from './wildModels.js'
 import * as T from 'three'
 import { city } from './city.js'
 import { skyLife } from './skyLife.js'
-import { arsenal, blaster } from './arsenal.js'
+import { arsenal, blaster, ammoTypes } from './arsenal.js'
 import { palette, ghost } from './art.js'
 const color = (i) => palette[i][0]
 export function init(s) {
@@ -76,7 +77,11 @@ export function init(s) {
     return { spirit, outline, guns }
   })
   scene.add(camera)
+  const match = document.getElementById('match')
+  if (!document.getElementById('eventHUD'))
+    match.insertAdjacentHTML('beforeend', '<aside id="eventHUD" hidden><b></b><span></span></aside>')
   s.gfx = {
+    cueBar: document.getElementById('eventHUD'),
     scene,
     camera,
     actors,
@@ -93,14 +98,14 @@ export function init(s) {
   document.querySelector('#views').innerHTML = s.players
     .map(
       (p) =>
-        `<div class="view" style="--pc:${color(p.id)}"><strong></strong><div class="reticle">+</div><small></small><div class="notice"></div><canvas hidden aria-hidden="true"></canvas><canvas class="scan" hidden aria-hidden="true"></canvas></div>`,
+        `<div class="view" style="--pc:${color(p.id)}"><strong></strong><div class="reticle">+</div><small></small><div class="notice"></div><div class="ammo" hidden></div><canvas hidden aria-hidden="true"></canvas><canvas class="scan" hidden aria-hidden="true"></canvas></div>`,
     )
     .join('')
 }
 
 function sceneFrame(game, s) {
   const { blast } = game.gfx
-  game.gfx.events(game, s.time)
+  game.gfx.events(game, s.time, s === game ? game.director?.current : (s.cue ?? null))
   game.gfx.decks(s.time)
   game.gfx.skyLife(s.time)
   game.gfx.routes(s.time)
@@ -197,6 +202,7 @@ export function render(s) {
   if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
   s.gfx.horde?.(s)
   s.gfx.props(s)
+  showCue(s.gfx.cueBar, s)
   let live = false
   const n = s.players.length
   renderer.setScissorTest(true)
@@ -227,6 +233,13 @@ export function render(s) {
     if (!clip && scanActive(s, p)) drawScan(scan, s, p, width, height)
     else scan.hidden = true
     el.classList.toggle('killcam', !!clip)
+    const ammo = el.querySelector('.ammo')
+    const magazine = !clip && !p.dead && !p.down && p.rounds > 0 && ammoTypes.find((a) => a.id === p.ammo)
+    ammo.hidden = !magazine
+    if (magazine) {
+      ammo.style.color = magazine.color
+      ammo.textContent = word(magazine.name).toUpperCase() + ' ×' + p.rounds
+    }
     if (clip) {
       const killer = s.players[clip.index]
       el.style.setProperty('--remaining', (remaining / 1.43) * 100 + '%')
@@ -266,7 +279,7 @@ export function render(s) {
             ? 'WALLRUN  '
             : '') +
       bonuses
-        .filter((b) => !b.charge && p[b.id] > s.time)
+        .filter((b) => !b.charge && !b.rounds && p[b.id] > s.time)
         .map(
           (b) =>
             word(b.name) + ' ' + (p[b.id] === Infinity ? '' : Math.ceil(p[b.id] - s.time) + 's') + '\n',

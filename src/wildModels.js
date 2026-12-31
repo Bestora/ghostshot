@@ -288,6 +288,211 @@ export function wildModel(T, make, id, color, accent) {
       flame.scale.y = 0.94 + 0.085 * Math.sin(14 * t) - 0.22 * r
       flame.rotation.z = 0.12 * Math.sin(5 * t)
     }
+  } else if (id === 15) {
+    // A squeaky puffer on a diving bell. The whole fish deflates on recoil.
+    const fish = part(0, 49, -96)
+    box(base, 0, -49, -88, 173, 58, 286, ink)
+    box(base, 0, -22, -76, 200, 20, 190, color, true)
+    for (let i = -3; i <= 3; i++) {
+      const size = [262, 250, 210, 135][Math.abs(i)]
+      box(fish, 0, i * 35, 0, size, 35, size * 0.9, i < -1 ? '#fff5cd' : i > 1 ? '#ff9637' : '#ffd353')
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = (i * tau) / 12
+      box(fish, Math.sin(a) * 139, Math.cos(a) * 139, -16, 28, 76, 26, '#ff912a', false, -a)
+      box(fish, Math.sin(a) * 173, Math.cos(a) * 173, -16, 19, 23, 20, '#fff697', true, -a)
+    }
+    for (const k of [-1, 1]) {
+      box(fish, k * 128, -15, 14, 92, 42, 99, '#f77d27', false, k * 0.41)
+      box(fish, k * 68, 35, 111, 63, 76, 39, '#45202b')
+      box(fish, k * 68, 37, 120, 54, 64, 35, '#ffffe8', true)
+      box(fish, k * 60, 40, 142, 27, 42, 9, '#301238', true)
+      box(fish, k * 60 - 6, 50, 148, 11, 14, 4, ivory, true)
+      box(fish, k * 84, -17, 115, 31, 15, 12, '#ff8268', true)
+      box(fish, k * 55, -70, 93, 26, 12, 33, '#f8b65b')
+      box(fish, k * 35, 94, 83, 26, 18, 16, '#eb7037')
+    }
+    box(fish, 0, -20, 124, 59, 48, 31, '#ff7966')
+    box(fish, 0, -20, 145, 35, 29, 25, '#fe9a6f', true)
+    box(fish, 0, -19, 159, 18, 16, 6, '#392139')
+    box(fish, 0, 18, -175, 137, 123, 95, '#fb8125', false, 0, 0, 0.33)
+    move = (t, r) => {
+      fish.scale.setScalar(1 + Math.sin(t * 3) * 0.035 - 0.33 * r)
+      fish.rotation.set(r * 0.29, 0.14 * Math.sin(t * 1.6), 0.11 * Math.sin(t * 3.4))
+    }
+  } else if (id === 16) {
+    // A striped cinema carton. The loose kernels hop inside the opening.
+    const red = '#e63849',
+      butter = '#ffca55'
+    for (let i = 0; i < 5; i++) {
+      const w = 194 + i * 11
+      box(base, 0, -60 + i * 38, -90, w, 39, w, red)
+      for (let j = -1; j <= 1; j++) {
+        box(base, j * w * 0.31, -60 + i * 38, -90 + w / 2, w * 0.16, 38, 5, '#fffbe6')
+        for (const k of [-1, 1])
+          box(base, (k * w) / 2, -60 + i * 38, -90 + j * w * 0.31, 5, 38, w * 0.16, '#fffbe6')
+      }
+    }
+    box(base, 0, 108, -90, 260, 28, 260, '#fff7dd')
+    box(base, 0, 128, -90, 252, 16, 252, red)
+    box(base, 0, 22, 44, 124, 92, 22, '#71123d')
+    for (let i = 0; i < 5; i++) {
+      const a = (i * tau) / 5
+      box(base, -Math.sin(a) * 19, 22 + Math.cos(a) * 19, 61, 23, 42, 8, butter, true, a)
+    }
+    box(base, 0, -59, 20, 121, 13, 9, color, true)
+    // Stagger the kernels in four batches so the carton is cheap in split-screen.
+    const pops = Array.from({ length: 4 }, () => part())
+    for (let i = 0; i < 16; i++) {
+      const row = Math.floor(i / 4)
+      const x = ((i % 4) - 1.5) * 56,
+        y = 133 + 17 * Math.cos(i * 1.4),
+        z = row * 51 - 164
+      const kernel = pops[(i + row) % 4]
+      box(kernel, x, y, z, 57, 51, 54, butter, false, i * 2.36)
+      box(kernel, x + 11, y + 12, z + 4, 48, 43, 57, '#fff6b8', false, i)
+      box(kernel, x - 9, y + 16, z + 5, 34, 41, 55, '#fffde6', false, -i)
+    }
+    move = (t, r) =>
+      pops.forEach((v, i) => {
+        v.position.y = Math.max(0, Math.sin(t * 6 + i * 1.55)) ** 8 * 48 + (i % 3) * r * 35
+        v.rotation.z = Math.sin(t * 4 + i) * 0.06
+      })
+  } else if (id === 17) {
+    const green = '#64da65',
+      lime = '#c8ff6a'
+    // The tongue unrolls over the lower jaw with each leap.
+    box(base, 0, -40, -86, 198, 70, 287, '#30935d')
+    box(base, 0, -63, -63, 187, 42, 245, lime)
+    const head = part(0, 43, -88)
+    box(head, 0, 0, 0, 267, 122, 230, green)
+    box(head, 0, 42, -7, 221, 68, 186, green)
+    box(head, 0, -27, 74, 236, 63, 105, lime)
+    box(head, 0, -14, 130, 165, 25, 11, '#1b2439')
+    box(head, 0, -29, 135, 90, 25, 12, '#591940')
+    for (const k of [-1, 1]) {
+      box(head, k * 78, 81, 39, 89, 99, 125, '#3cc966')
+      box(head, k * 78, 91, 93, 81, 78, 56, '#ffffde', true)
+      box(head, k * 70, 87, 126, 40, 54, 17, ink)
+      box(head, k * 70 - 9, 102, 137, 12, 13, 6, '#fff', true)
+      box(head, k * 112, 7, 115, 28, 18, 13, '#ff9086', true)
+      box(head, k * 19, 27, 117, 11, 8, 7, '#336637')
+      box(head, k * 84, -44, -96, 62, 69, 223, '#25ab66', false, k * 0.45, -0.32)
+      box(head, k * 119, -41, -10, 49, 52, 160, '#349f73', false, -k * 0.38, 0.44)
+      for (let i = 0; i < 3; i++)
+        box(head, k * (93 + 23 * i), -62, 82, 20, 28, 57, lime, false, 0, 0, k * (i - 1) * 0.33)
+    }
+    const tongue = part(0, -1, 50)
+    box(tongue, 0, 0, 0, 44, 33, 57, '#ff449c')
+    box(tongue, -8, 0, 28, 12, 26, 6, '#ff9bb9', true)
+    box(base, 0, -60, 73, 114, 14, 13, color, true)
+    move = (t, r) => {
+      const y = 43 + Math.sin(t * 5) * 6 + 42 * r
+      head.position.y = y
+      tongue.position.y = y - 44 - 44 * r
+      tongue.scale.y = 1 + 3.1 * r
+    }
+  } else if (id === 18) {
+    // A waffle cone, three flavours, a cherry and a little paper parasol.
+    for (let i = 0; i < 6; i++) {
+      const w = 105 + i * 14
+      box(base, 0, -62 + 16 * i, -35, w, 17, w, '#cd7943')
+      for (let j = -2; j <= 2; j++) {
+        const x = (j + (i % 2) * 0.35) * w * 0.19
+        box(base, x, -62 + 16 * i, -35 + w / 2, 14, 13, 8, '#ffc177', false, 0.57)
+      }
+    }
+    box(base, 0, 27, -35, 195, 22, 190, color)
+    const scoops = ['#78ebba', '#ffe9bd', '#ff8cc2'].map((shade, i) => {
+      const scoop = part((i - 1) * 43, 72 + i * 51, -53 - i * 67)
+      const w = 172 - i * 14
+      for (let j = -2; j <= 2; j++) {
+        const d = w * (1 - 0.094 * j * j)
+        box(scoop, 0, j * 26, 0, d, 27, d, shade)
+      }
+      for (let j = -2; j <= 2; j++) {
+        const y = Math.sin(j * 4 + i * 2) * 22
+        box(
+          scoop,
+          j * 19,
+          y,
+          w * 0.5,
+          18,
+          9,
+          7,
+          [hot, '#754432', pink, cyan, ivory][j + 2],
+          true,
+          0.6 * j + i,
+        )
+      }
+      if (i === 2) {
+        box(scoop, -7, 78, 38, 51, 53, 48, '#ec2459')
+        box(scoop, -19, 86, 63, 15, 11, 9, '#ff8095', true)
+        box(scoop, 4, 121, 38, 10, 57, 10, '#4e7832', false, -0.37)
+      }
+      return scoop
+    })
+    box(base, -97, 109, -179, 11, 238, 11, '#f8d48c', false, 0.34)
+    for (let i = -2; i <= 2; i++)
+      box(
+        base,
+        -136 + i * 30,
+        223 - Math.abs(i) * 10,
+        -179,
+        31,
+        18,
+        110,
+        i % 2 ? color : '#fffbed',
+        false,
+        -i * 0.17,
+      )
+    move = (t, r) =>
+      scoops.forEach((v, i) => {
+        v.position.y = 72 + i * 51 + 6 * Math.sin(t * 3 + i) - 24 * r
+        v.rotation.z = 0.1 * Math.sin(t * 4 + i) + r * 0.35
+        v.scale.setScalar(1 - r * (0.2 + i * 0.14))
+      })
+  } else if (id === 19) {
+    // Spring-loaded plunger with a pressure gauge and bouncing rubber lip.
+    box(base, 0, -30, -70, 132, 98, 303, ink)
+    box(base, 0, -12, -82, 102, 78, 302, accent)
+    box(base, 0, 22, -105, 86, 21, 294, color, true)
+    const plunger = part(0, 37, -48)
+    box(plunger, 0, 0, -115, 53, 53, 363, '#e6a065')
+    for (let j = 0; j < 8; j++) {
+      box(plunger, 0, 0, -11 - j * 26, 77, 77, 12, j === 0 ? color : steel, false, 0.78)
+    }
+    for (let j = 0; j < 5; j++) {
+      const w = 106 + j * 54
+      box(plunger, 0, 0, -219 - j * 34, w, w * 0.81, 37, j === 4 ? '#892542' : '#ed3a4b')
+      box(plunger, 0, 0, -219 - j * 34, w * 0.78, w, 37, j === 4 ? '#892542' : '#ed3a4b')
+      if (j !== 4) box(plunger, -w * 0.22, w * 0.39, -198 - j * 34, 38, 18, 13, '#ff8173', true)
+    }
+    box(base, 0, 12, 99, 131, 129, 45, casing)
+    box(base, 0, 12, 124, 107, 105, 14, '#fff8df', true)
+    for (let i = -3; i <= 3; i++) {
+      const a = i * 0.44
+      box(
+        base,
+        -Math.sin(a) * 43,
+        12 + Math.cos(a) * 43,
+        135,
+        8,
+        15,
+        6,
+        i < -1 ? '#ec2f42' : ink,
+        false,
+        a,
+      )
+    }
+    const dial = part(0, 9, 141)
+    box(dial, 0, 16, 0, 9, 47, 10, '#ed3155')
+    box(dial, 0, 0, 6, 16, 15, 10, ink)
+    move = (t, r) => {
+      dial.rotation.z = 0.9 + Math.sin(t * 5) * 0.11 - 2 * r
+      plunger.position.z = -48 + 128 * r
+      plunger.scale.y = 1 + 0.2 * r
+    }
   }
   const samples = []
   for (const [group, layers] of batches) {

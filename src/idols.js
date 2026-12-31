@@ -1,4 +1,5 @@
-// Four original performers for the lobby and player billboards. Shapes are
+import { costumes, costume } from './costumes.js'
+// Original performers for the lobby and player billboards. Shapes are
 // scan-converted to a tiny integer grid so even the diagonal locks stay crisp.
 export function idol(canvas, slot, skin, palette) {
   const width = 56,
@@ -37,9 +38,30 @@ export function idol(canvas, slot, skin, palette) {
     ['#ec3d68', '#891956', '#ff9e73', '#efae7a', '#b75753', '#e56858'],
     ['#bc7cf4', '#65378f', '#ffd5ff', '#ffdbb0', '#ec906a', '#fc7a88'],
     ['#ffb74c', '#a7454c', '#fff0a1', '#b4694b', '#713452', '#e26762'],
+    ...costumes.map(([, ...colors]) => colors),
   ][skin - 4]
+  const guest =
+    skin >= 8
+      ? costume(skin, {
+          patch,
+          put,
+          poly,
+          ink,
+          white,
+          gold,
+          rose,
+          light,
+          mid,
+          deep,
+          hair,
+          shade,
+          shine,
+          ice,
+        })
+      : null
   // Distinct silhouettes: sleek bob, windswept spikes, long lilac curls, high puff.
-  if (skin === 4) {
+  if (guest) guest.back()
+  else if (skin === 4) {
     poly(shade, 13, 13, 24, 16, 24, 32, 14, 34, 8, 32, 14, 27, 11, 26)
     poly(hair, 14, 19, 19, 18, 18, 29, 12, 31, 15, 26)
     poly(shade, 30, 16, 39, 14, 44, 28, 47, 31, 36, 32)
@@ -137,7 +159,8 @@ export function idol(canvas, slot, skin, palette) {
   poly(ink, 22, 28, 32, 28, 31, 38, 25, 38)
   put(25, 36, 7, 2, light)
   put(27, 36, 3, 2, white)
-  if (skin === 4) {
+  if (guest) guest.coat()
+  else if (skin === 4) {
     patch(16, 26, 22, 5, light)
     put(20, 27, 15, 2, ice)
     put(24, 30, 1, 5, white)
@@ -182,7 +205,11 @@ export function idol(canvas, slot, skin, palette) {
   poly(face, 18, 12, 36, 12, 39, 17, 37, 24, 32, 27, 25, 27, 19, 23)
   patch(15, 19, 5, 5, shadow)
   for (const x of [22, 33]) {
-    let wink = (skin === 5 && x === 33) || (skin === 6 && x === 22)
+    const wink =
+      (skin === 9 && x === 33) ||
+      (skin === 13 && x === 22) ||
+      (skin === 5 && x === 33) ||
+      (skin === 6 && x === 22)
     put(x - 2, 15, 5, 1, shade)
     if (wink) {
       put(x - 2, 19, 5, 1, ink)
@@ -272,7 +299,8 @@ export function idol(canvas, slot, skin, palette) {
   poly(shine, 16, 12, 21, 8, 26, 8, 22, 10, 25, 10, 19, 13, 20, 11)
   put(34, 9, 3, 2, shine)
   poly(light, 26, 6, 31, 6, 29, 11, 25, 16, 27, 10)
-  if (skin === 4) {
+  if (guest) guest.head()
+  else if (skin === 4) {
     for (const k of [-1, 1]) {
       const x = k < 0 ? 14 : 39
       poly(ink, x, 1, x - k * 11, 8, x + k * 2, 14)

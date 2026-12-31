@@ -1,5 +1,6 @@
 import { layouts } from './layouts/index.js'
 import { installMovers, moveDecks } from './movers.js'
+import { startDirector, tickDirector } from './scenarios.js'
 import { schedule, hazard } from './events.js'
 import { initProps, stepProps } from './props.js'
 import { startRogue, pick, eliminate } from './rogue.js'
@@ -53,6 +54,10 @@ export function spawn(i, arena) {
     warpHeld: false,
     roll: 0,
     lock: 0,
+    ammo: null,
+    rounds: 0,
+    skateX: undefined,
+    skateZ: undefined,
     bladeAt: null,
     revealedUntil: 0,
     impactAt: null,
@@ -82,7 +87,7 @@ export function start(s) {
   s.mode = 'play'
   s.time = 0
   stock(s, free)
-  s.alienAt = s.dinoAt = 0
+  startDirector(s)
   installMovers(s)
   initProps(s)
   s.blast = null
@@ -184,8 +189,12 @@ function bot(s, p, dt) {
 export function step(s, dt, controls, sound) {
   s.time += dt
   moveDecks(s)
-  if (s.props) stepProps(s, dt)
+  if (!s.director) startDirector(s)
+  tickDirector(s, sound)
   const events = schedule(s)
+  s.gravityScale = events.gravity
+  s.flightScale = events.flight
+  if (s.props) stepProps(s, dt, events)
   fly(s, dt, score, sound)
   if (s.horde) stepHorde(s, dt, sound)
   if (s.mode === 'end') return
@@ -212,7 +221,7 @@ export function step(s, dt, controls, sound) {
     p.pitch = Math.max(-0.85, Math.min(0.85, p.pitch + (a.look || 0) * dt * 2 * s.sensitivity))
     const dx = Math.sin(p.yaw),
       dz = -Math.cos(p.yaw)
-    parkour(p, a, dt, s.time, sound)
+    parkour(p, a, dt, s.time, sound, events)
     collect(s, p, sound)
     p.cool = Math.max(0, p.cool - dt)
     p.immune = Math.max(0, p.immune - dt)
@@ -264,7 +273,7 @@ export function step(s, dt, controls, sound) {
   }
 }
 
-function score(s, p, target) {
+function score(s, p, target, weapon = p.weapon) {
   if (s.horde) {
     if (--target.hp <= 0) {
       target.dead = true
@@ -286,7 +295,7 @@ function score(s, p, target) {
   }
   target.dead = 1.6
   target.killer = p.id
-  target.lethalWeapon = p.weapon
+  target.lethalWeapon = weapon
   p.hit = s.time
   if (s.impact) {
     p.impactAt = target.impactAt = s.time

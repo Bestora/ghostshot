@@ -17,7 +17,7 @@ function draft(s, p) {
   p.options = Array.from({ length: 3 }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0])
   p.selectUntil = s.time + 6
 }
-const loadout = [0, 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14]
+const loadout = [0, 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 function equip(p) {
   const items = loadout.filter((id) => id !== p.weapon)
   p.weapon = items[Math.floor(Math.random() * items.length)]

@@ -172,7 +172,7 @@ function width(o) {
   return o.r + (o.offset - o.r) * Math.sin(o.tilt)
 }
 
-function integrate(o, dt) {
+function integrate(o, dt, gravity) {
   const ball = o.kind === 'ball'
   const grounded = o.y <= support(o) + 0.005
   const decay = Math.exp(-(grounded ? (ball ? 1.37 : 3.45) : 0.38) * dt)
@@ -192,7 +192,7 @@ function integrate(o, dt) {
     // makes a chair or table fall all the way onto its side.
     if (o.tilt > 0 && o.tilt < Math.PI / 2 && grounded) {
       const lever = o.kind === 'umbrella' ? 1.1 : o.offset * Math.sin(o.tilt) - o.r * Math.cos(o.tilt)
-      o.tipSpeed += ((15 * lever) / (o.r * o.r + o.offset * o.offset)) * dt
+      o.tipSpeed += ((gravity * lever) / (o.r * o.r + o.offset * o.offset)) * dt
     }
     o.tilt += dt * o.tipSpeed
     if (o.tilt >= Math.PI / 2 || o.tilt <= 0) {
@@ -200,7 +200,7 @@ function integrate(o, dt) {
       o.tipSpeed = 0
     }
   }
-  o.vy -= 15 * dt
+  o.vy -= gravity * dt
   o.y += o.vy * dt
   const floor = support(o)
   if (o.y <= floor) {
@@ -271,12 +271,21 @@ function separate(a, b) {
   }
 }
 
-export function stepProps(s, dt) {
+export function stepProps(s, dt, e = {}) {
   if (s.props?.version !== version) initProps(s)
   const objects = s.props.objects
   for (const o of objects) {
     o.lock = Math.max(0, o.lock - dt)
     if (!o.lock) touch(o, s)
+    if (o.mounted) continue
+    if (e.id === 'moon' && o.liftAt !== e.start) {
+      o.liftAt = e.start
+      if (o.kind === 'ball') o.vy = 5.5
+    }
+    if (e.id === 'gust' && o.kind === 'ball') {
+      o.vx += e.windX * dt * 9 * e.fade
+      o.vz += e.windZ * dt * 9 * e.fade
+    }
   }
   const steps = Math.max(1, Math.ceil(dt * 70))
   for (let n = 0; n < steps; n++) {
@@ -301,7 +310,7 @@ export function stepProps(s, dt) {
       }
       if (!o.vx && !o.vz && !o.vy && !o.tipSpeed && !o.spin && o.y <= support(o)) continue
       moving = true
-      integrate(o, dt / steps)
+      integrate(o, dt / steps, 15 * (e.gravity ?? 1))
       world(o)
     }
     if (!moving) continue

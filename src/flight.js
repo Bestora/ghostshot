@@ -1,37 +1,48 @@
-import { wildProjectile, wildTrail } from './wildFlight.js'
+import { pufferRadius, wildProjectile, wildTrail } from './wildFlight.js'
 import { arsenal } from './arsenal.js'
 import { cast, solids } from './world.js'
 import { palette } from './art.js'
 
-export function shoot(s, p, draw) {
+function aim(r, p, speed, yaw, pitch) {
+  r.x = p.x
+  r.y = p.y + 1.35
+  r.z = p.z
+  r.vx = Math.sin(yaw) * speed * Math.cos(pitch)
+  r.vz = -Math.cos(yaw) * speed * Math.cos(pitch)
+  r.vy = speed * Math.sin(pitch)
+}
+
+export function shoot(s, p, draw = 0) {
   const gun = arsenal[p.weapon]
+  if (gun.melee) return
+  const ammo = p.rounds > 0 ? p.ammo : null
+  if (ammo && --p.rounds === 0) p.ammo = null
   const speed = gun.speed + (gun.bow ? draw * 29 : 0)
-  const pitch = p.pitch + (p.weapon === 8 ? 0.28 : gun.comet ? 0.16 : 0)
-  const count = gun.swarm ? 3 : gun.helix ? 2 : gun.pellets || 1
+  const pitch = p.pitch + (p.weapon === 8 ? 0.28 : gun.comet ? 0.16 : gun.frog ? 0.06 : 0)
+  const count = gun.swarm || gun.scoops ? 3 : gun.helix ? 2 : gun.pellets || 1
+  const copies = ammo === 'twins' ? 2 : 1
   for (let i = 0; i < count; i++) {
-    const angle =
-      p.yaw +
-      (gun.swarm
-        ? (i - 1) * 0.195
-        : gun.pellets
-          ? (i / 3 - 1) * gun.spread
-          : (Math.random() - 0.5) * (gun.spread || 0))
-    const vx = Math.sin(angle) * speed * Math.cos(pitch),
-      vz = -Math.cos(angle) * speed * Math.cos(pitch)
-    s.shots.push({
-      x: p.x,
-      y: p.y + 1.35,
-      z: p.z,
-      vx,
-      vz,
-      vy: speed * Math.sin(pitch),
-      weapon: p.weapon,
-      id: p.id,
-      remaining: gun.range,
-      rapid: p.rapid > s.time,
-      bounces: gun.bounces || 0,
-      strand: gun.helix ? 2 * i - 1 : 0,
-    })
+    const spread = gun.swarm
+      ? (i - 1) * 0.195
+      : gun.pellets
+        ? (i / 3 - 1) * gun.spread
+        : (Math.random() - 0.5) * (gun.spread || 0)
+    for (let copy = 0; copy < copies; copy++) {
+      const offset = copies === 2 ? (copy ? 0.048 : -0.048) : 0
+      const r = {
+        weapon: p.weapon,
+        id: p.id,
+        remaining: gun.range,
+        rapid: p.rapid > s.time,
+        ammo,
+        bounces: (gun.bounces || 0) + (ammo === 'rubber' ? 2 : 0),
+        strand: gun.helix ? 2 * i - 1 : 0,
+      }
+      aim(r, p, speed, p.yaw + spread + offset, pitch)
+      if (gun.scoops) Object.assign(r, { scoop: i, delay: i * 0.095, offset })
+      if (gun.frog) r.hops = 3
+      s.shots.push(r)
+    }
   }
 }
 
@@ -56,26 +67,31 @@ function reflect(r) {
     }
   }
   r[axis] *= -1
+  return axis
+}
+// A vertical blast under a bridge has zero horizontal range. Test the
+// complete segment in world space so the ceiling still blocks it.
+function exposed(r, p) {
+  return cast(r, p.x - r.x, p.z - r.z, 1, p.y + 1 - r.y, r.y) >= 1
 }
 function collide(s, r, owner, gun) {
+  const radius = gun.puffer ? pufferRadius(r) + 0.37 : (gun.hitRadius ?? (gun.rocket ? 1 : 0.78))
   for (const p of s.horde?.enemies || s.players) {
     if (p === owner || p.dead || p.immune) continue
     const d = Math.hypot(p.x - r.x, p.z - r.z)
-    if (d > (gun.hitRadius ?? (gun.rocket ? 1 : 0.78)) || Math.abs(r.y - (p.y + 1)) > 1.01) continue
-    if (d > 0.01 && cast(r, (p.x - r.x) / d, (p.z - r.z) / d, d, (p.y + 1 - r.y) / d, r.y) < d - 0.03)
-      continue
-    return p
+    if (d > radius || Math.abs(r.y - (p.y + 1)) > (gun.puffer ? radius + 0.34 : 1.01)) continue
+    if (exposed(r, p)) return p
   }
 }
 function detonate(s, r, owner, gun, score, sound) {
-  s.blast = { x: r.x, y: r.y, z: r.z, life: 0.28, size: gun.blast }
+  const size = r.ammo === 'blast' ? (gun.blast ? gun.blast + 0.75 : 2.2) : gun.blast
+  s.blast = { x: r.x, y: r.y, z: r.z, life: 0.28, size }
   sound('hit')
   for (const o of s.horde?.enemies || s.players) {
     const d = Math.hypot(o.x - r.x, o.z - r.z)
-    if (o === owner || o.dead || o.immune || Math.hypot(d, o.y + 1 - r.y) > gun.blast) continue
-    if (d > 0 && cast(r, (o.x - r.x) / d, (o.z - r.z) / d, d, (o.y + 1 - r.y) / d, r.y) < d - 0.08)
-      continue
-    score(s, owner, o)
+    if (o === owner || o.dead || o.immune || Math.hypot(d, o.y + 1 - r.y) > size) continue
+    if (!exposed(r, o)) continue
+    score(s, owner, o, r.weapon)
     if (s.mode === 'end' || (s.gunGame && o.dead)) break
   }
 }
@@ -138,12 +154,32 @@ function refract(s, r, timeLeft) {
   r.remaining = 0
 }
 
+// Pop at a fixed distance or against cover. Each kernel starts on the
+// exposed side of the impact and must clear its own path through the map.
+function pop(s, r, timeLeft) {
+  const angle = Math.atan2(r.vx, -r.vz)
+  for (let i = 0; i < 8; i++) {
+    const a = angle + (i * Math.PI) / 4
+    s.shots.push({
+      ...r,
+      vx: Math.sin(a) * 18,
+      vz: -Math.cos(a) * 18,
+      vy: r.y < 0.7 ? 2 : 0,
+      kernel: i,
+      timeLeft,
+    })
+  }
+  r.remaining = 0
+}
+
+const popAt = 6
 const splitAt = 3.2
 const returnAt = 14
 
 // A curved or bouncing flight can use several line segments during one frame.
 // Each segment is tested against the world and the players before continuing.
-function advance(s, r, owner, gun, time, score, sound) {
+function advance(s, r, owner, gun, time, score, sound, rate) {
+  const gravity = (gun.gravity || 0) * (s.gravityScale ?? 1)
   while (time > 1e-7 && r.remaining > 0.001) {
     const traveled = gun.range - r.remaining
     if (gun.swarm) seek(s, r, owner, time)
@@ -163,13 +199,14 @@ function advance(s, r, owner, gun, time, score, sound) {
     }
     const speed = gun.helix || gun.swarm || r.returning ? gun.speed : Math.hypot(r.vx, r.vz)
     let distance = Math.min(r.remaining, time * speed)
+    if (gun.popcorn && r.kernel == null) distance = Math.min(distance, popAt - traveled)
     if (gun.prism && r.shard == null) distance = Math.min(distance, splitAt - traveled)
     if (gun.saw && !r.returning) distance = Math.min(distance, returnAt - traveled)
-    if (gun.helix) distance = Math.min(distance, 0.55)
+    if (gun.helix || gun.frog) distance = Math.min(distance, 0.55)
     const interval = distance / speed
     let x = r.vx * interval,
       z = r.vz * interval,
-      y = (r.vy - (gun.gravity || 0) * interval * 0.5) * interval
+      y = (r.vy - gravity * interval * 0.5) * interval
     if (gun.helix) {
       const a = helix(r, traveled),
         b = helix(r, traveled + distance)
@@ -204,7 +241,7 @@ function advance(s, r, owner, gun, time, score, sound) {
     }
     const used = Math.min(1, wall)
     time -= interval * used
-    r.vy -= (gun.gravity || 0) * interval * used
+    r.vy -= gravity * interval * used
     r.remaining -= distance * used
     const life = gun.rocket || gun.comet ? 0.58 : gun.pellets || gun.swarm || gun.prism ? 0.28 : 0.42
     if (completed > near)
@@ -220,17 +257,36 @@ function advance(s, r, owner, gun, time, score, sound) {
         shard: r.shard,
         strand: r.strand,
         returning: r.returning,
+        ammo: r.ammo,
+        kernel: r.kernel,
+        scoop: r.scoop,
       })
     if (!hit && r.remaining > 0.001) {
+      if (stop && (r.bounces > 0 || (r.hops > 0 && r.vy < 0))) {
+        const axis = reflect(r)
+        if (axis === 'vy' && r.vy > 0 && r.hops > 0) {
+          r.hops--
+          r.vy = 9.6
+          continue
+        }
+        if (r.bounces > 0) {
+          if (gun.flipper) accelerate(r, 1.18)
+          r.bounces--
+          continue
+        }
+      }
       if (gun.saw && !r.returning && (stop || traveled + distance >= returnAt - 1e-6)) {
         r.returning = true
         continue
       }
-      if (stop && r.bounces > 0) {
-        reflect(r)
-        if (gun.flipper) accelerate(r, 1.18)
-        r.bounces--
-        continue
+      if (gun.popcorn && r.kernel == null && (stop || traveled + distance >= popAt - 1e-6)) {
+        pop(s, r, time)
+        return
+      }
+      if (stop && gun.plunger) {
+        // Count real match seconds here, regardless of projectile-speed modifiers.
+        r.fuse = 1 - time / rate
+        return
       }
       if (!stop && gun.prism && r.shard == null && traveled + distance >= splitAt - 1e-6) {
         refract(s, r, time)
@@ -239,9 +295,9 @@ function advance(s, r, owner, gun, time, score, sound) {
       if (!stop) continue
     }
     r.remaining = 0
-    if (gun.blast) detonate(s, r, owner, gun, score, sound)
+    if (gun.blast || r.ammo === 'blast') detonate(s, r, owner, gun, score, sound)
     else if (hit) {
-      score(s, owner, hit)
+      score(s, owner, hit, r.weapon)
       sound('hit')
     }
     return
@@ -251,16 +307,38 @@ function advance(s, r, owner, gun, time, score, sound) {
 export function fly(s, dt, score, sound) {
   s.traces = s.traces.filter((t) => (t.life -= dt) > 0)
   if (s.blast) s.blast.life -= dt
-  // A prism appends its fragments during this pass. They inherit the unused time.
+  // Fragments appended during this pass inherit only the unused flight time.
   for (const r of s.shots) {
     const owner = s.players.find((o) => o.id === r.id)
     if (!owner || (s.gunGame && owner.weapon !== r.weapon)) {
       r.remaining = 0
       continue
     }
-    const time = r.timeLeft ?? dt * s.speed * (r.rapid ? 2 : 1)
-    r.timeLeft = undefined
-    advance(s, r, owner, arsenal[r.weapon], time, score, sound)
+    const gun = arsenal[r.weapon]
+    let elapsed = dt
+    if (r.delay > 0) {
+      // Each scoop leaves from the current muzzle, so a sweeping burst can
+      // catch several runners. A death or weapon switch cancels queued shots.
+      if (owner.dead || owner.down || owner.out || owner.weapon !== r.weapon) {
+        r.remaining = 0
+        continue
+      }
+      r.delay -= dt
+      if (r.delay > 0) continue
+      elapsed = -r.delay
+      aim(r, owner, gun.speed, owner.yaw + r.offset, owner.pitch)
+    }
+    if (r.fuse != null) {
+      r.fuse -= dt
+      if (r.fuse > 0) continue
+      r.remaining = 0
+      detonate(s, r, owner, gun, score, sound)
+    } else {
+      const rate = s.speed * (s.flightScale ?? 1) * (r.rapid ? 2 : 1) * (r.ammo === 'nitro' ? 1.6 : 1)
+      const time = r.timeLeft ?? elapsed * rate
+      r.timeLeft = undefined
+      advance(s, r, owner, gun, time, score, sound, rate)
+    }
     if (s.mode === 'end') return
   }
   s.shots = s.shots.filter((r) => r.remaining > 0.001)
@@ -287,7 +365,7 @@ export function flightMeshes(T, scene) {
     for (const r of s.shots) {
       const gun = arsenal[r.weapon],
         col = palette[r.id][0]
-      if (gun.range - r.remaining < (gun.comet || gun.rocket ? 1.65 : 0.9)) continue
+      if (r.fuse == null && gun.range - r.remaining < (gun.comet || gun.rocket ? 1.65 : 0.9)) continue
       const v = Math.hypot(r.vx, r.vy, r.vz)
       const dx = r.vx / v,
         dy = r.vy / v,

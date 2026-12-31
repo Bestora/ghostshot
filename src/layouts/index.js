@@ -9,8 +9,26 @@ import galaxy from './galaxy.js'
 import heroes from './heroes.js'
 import samurai from './samurai.js'
 import space from './space.js'
+import bath from './bath.js'
+import bakery from './bakery.js'
+import arcade from './arcade.js'
 
 // Keep the lobby order stable. Existing sessions with activeArena 0 or 1 still
 // use their original district for collision and replay until the next round.
-export const plans = { west, toys, fort, rainbow, cow, fantasy, ring, galaxy, heroes, samurai, space }
+export const plans = {
+  west,
+  toys,
+  fort,
+  rainbow,
+  cow,
+  fantasy,
+  ring,
+  galaxy,
+  heroes,
+  samurai,
+  space,
+  bath,
+  bakery,
+  arcade,
+}
 export const layouts = [null, null, ...Object.values(plans)]

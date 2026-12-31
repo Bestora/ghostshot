@@ -1,6 +1,11 @@
 import { tr } from './language.js'
 // Display names follow the arsenal's stable weapon IDs, independent of stage order.
 const names = {
+  bath: 'Seifenblitz|Sprühkopf|Brause|Zahnbürste|Badekugel|Bürste|Zahnseide|Seifenrad|Badesalz|Blubber|Regenbogen|Rasierer|Strudel|Gummiball|Shampoo|Badekarpfen|Schaumparty|Teichfrosch|Minzeis|Pömpel',
+  bakery:
+    'Zimtstern|Streusel|Zuckerguss|Zuckerstange|Keksknall|Tortenheber|Brezelbogen|Donut|Muffin|Rosinen|Kandis|Keksrad|Zuckertwist|Flummi|Ofenglut|Hefekloß|Karamellpop|Hüpfer|Eisbecher|Klebeteig',
+  arcade:
+    'Münze|Bonus|Turbo|Vektor|Highscore|Joystick|Pixelbogen|Spielmarke|Jackpot|Pixelbienchen|Kaleidoskop|Zahnrad|Doppelpack|Multiball|Feuerpixel|Ballonfisch|Popstar|Hüpfbit|Softeis|Saugnapf',
   west: 'Sechser|Doppelflinte|Goldrausch|Adlerauge|Dynamitzug|Bowie|Präriebogen|Hufeisen|Pulverfass|Hornissen|Goldstaub|Sporn|Lasso|Querschläger|Hochofen',
   fort: 'Signalpistole|Streuschuss|Sturmwind|Fernrohr|Küstenrakete|Bajonett|Seilbogen|Tellermine|Mörser|Staffel|Leuchtfeuer|Propeller|Doppelfunk|Abpraller|Brandkugel',
   toys: 'Knallerbse|Konfetti|Rattermax|Fernklick|Schaumrakete|Plastiksäbel|Saugnapf|Frisbee|Hüpfball|Murmelregen|Kaleidoskop|Zahnrad|Kringel|Flipperfix|Feuerball',
@@ -20,6 +25,11 @@ const names = {
     'Zauberfunke|Feenstaub|Hexenfeuer|Seelenblick|Drachenodem|Runenschwert|Elfenbogen|Mondscheibe|Zaubertrank|Irrlichter|Seelenstein|Runenrad|Doppelzauber|Koboldball|Meteor',
 }
 const english = {
+  bath: 'Soap Bolt|Sprayer|Shower|Toothbrush|Bath Bomb|Brush|Floss|Soap Wheel|Bath Salt|Bubbles|Rainbow|Razor|Whirlpool|Rubber Ball|Shampoo|Bath Carp|Foam Party|Pond Frog|Mint Swirl|Plunger',
+  bakery:
+    'Cinnamon|Sprinkles|Icing|Candy Cane|Cookie Boom|Cake Knife|Pretzel Bow|Donut|Muffin|Raisins|Rock Candy|Cookie Wheel|Sugar Twist|Bouncer|Oven Heat|Dumpling|Caramel Pop|Hopper|Sundae|Sticky Dough',
+  arcade:
+    'Coin|Bonus|Turbo|Vector|High Score|Joystick|Pixel Bow|Token|Jackpot|Pixel Bees|Kaleidoscope|Gear|Double Pack|Multiball|Fire Pixel|Balloonfish|Pop Star|Hop Bit|Soft Serve|Suction Cup',
   west: 'Six-Shooter|Double Barrel|Gold Rush|Eagle Eye|Dynamite Train|Bowie|Prairie Bow|Horseshoe|Powder Keg|Hornets|Gold Dust|Spur|Lasso|Ricochet|Furnace',
   fort: 'Flare Gun|Scattershot|Gale|Spyglass|Coastal Rocket|Bayonet|Rope Bow|Plate Mine|Mortar|Squadron|Beacon|Propeller|Twin Radio|Ricochet|Fire Shot',
   toys: 'Snap Pop|Confetti|Rat-a-Tat|Clicker|Foam Rocket|Plastic Saber|Suction Cup|Flying Disc|Bouncy Ball|Marble Rain|Kaleidoscope|Gear|Swirl|Pinball|Fireball',
@@ -41,11 +51,21 @@ const english = {
 for (const table of [names, english])
   for (const key of Object.keys(table)) table[key] = table[key].split('|')
 export function themeName(theme, id) {
-  return tr(names, english)[theme]?.[id]
+  if (!theme) return
+  const label = tr(names, english)[theme]?.[id]
+  if (label) return label
+  if (id === 16 && theme === 'space') return tr('Knallmais', 'Corn Burst')
+  return tr(
+    ['Kugelfisch', 'Popcorn', 'Hüpffrosch', 'Eistüte', 'Pömpel'],
+    ['Pufferfish', 'Popcorn', 'Leapfrog', 'Ice Cream', 'Plunger'],
+  )[id - 15]
 }
 
 // Frame, main finish, edge metal, highlight and illuminated inlay.
 const finish = {
+  bath: ['#10253d', '#27b8cb', '#cefdff', '#ff9934', '#ffee57'],
+  bakery: ['#432026', '#cb7837', '#fff2c7', '#fb5580', '#6dfff2'],
+  arcade: ['#1a0948', '#623be2', '#36f3ef', '#ff43b2', '#fff247'],
   west: ['#311e25', '#85462e', '#dba061', '#fbb939', '#ffeeb7'],
   fort: ['#1b272a', '#52603d', '#a09870', '#ef8841', '#f6e5bb'],
   toys: ['#142461', '#327be6', '#ff4537', '#ffe439', '#b9fff4'],
@@ -107,6 +127,7 @@ const anchors = [
   [-131, -21, 129, 1.1],
   [-130, -11, 117, 1.14],
   [-137, -20, 110, 1.16],
+  ...Array.from({ length: 5 }, () => [-122, -35, 115, 1.05]),
 ]
 
 export function customizeWeapon(T, gun, id, theme, playerColor) {
@@ -125,7 +146,35 @@ export function customizeWeapon(T, gun, id, theme, playerColor) {
   // Each ornament is backed by a matching bracket and player-color fastener.
   detail(24, -9, -18, 72, 28, 40, ink)
   detail(0, -29, -3, 54, 9, 38, playerColor)
-  if (theme === 'west') {
+  if (theme === 'bath') {
+    // Tiny duck with its own pair of swimming goggles.
+    detail(0, -5, 0, 66, 34, 32, light)
+    detail(-6, 23, 0, 49, 43, 38, light)
+    detail(-6, 14, 24, 28, 8, 18, gold)
+    for (const k of [-1, 1]) {
+      detail(-6 + k * 12, 28, 21, 21, 17, 7, ink)
+      detail(-6 + k * 12, 29, 25, 11, 8, 4, edge)
+    }
+  } else if (theme === 'bakery') {
+    detail(0, 7, 0, 49, 67, 33, body)
+    detail(0, 7, 0, 68, 46, 33, body)
+    for (const [x, y] of [
+      [-19, 4],
+      [12, 26],
+      [-8, -10],
+      [17, 0],
+      [-13, 26],
+    ])
+      detail(x, y, 18, 9, 10, 6, ink, 0.45)
+    detail(0, 6, 24, 18, 16, 5, gold, 0.78)
+  } else if (theme === 'arcade') {
+    detail(0, 4, 0, 77, 51, 25, body)
+    detail(-18, 6, 14, 26, 8, 9, edge)
+    detail(-18, 6, 14, 8, 26, 9, edge)
+    for (const k of [-1, 1]) detail(18 + k * 7, 4 + k * 6, 14, 11, 11, 9, k > 0 ? gold : light)
+    detail(0, 33, 0, 10, 18, 12, ink)
+    detail(0, 48, 0, 23, 21, 22, gold)
+  } else if (theme === 'west') {
     // Brass sheriff star mounted on a leather gunbelt, plus spare rounds.
     detail(0, 0, 0, 66, 63, 29, body)
     detail(0, 0, 13, 57, 55, 14, ink)

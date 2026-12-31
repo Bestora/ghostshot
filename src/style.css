@@ -840,7 +840,9 @@ button:disabled:hover {
 .impact-warning {
   color: #ffda7c;
   text-shadow: 1px 2px #100925;
-  font: 700 clamp(10px, min(1.6vw, 1.8vh), 15px) 'Space Grotesk', sans-serif;
+  font:
+    700 clamp(10px, min(1.6vw, 1.8vh), 15px) 'Space Grotesk',
+    sans-serif;
 }
 #impactHint {
   margin: -1.7vh auto 1.6vh;
@@ -860,4 +862,130 @@ html[lang='en'] .review .final-shot::after {
 }
 #language b {
   background: #64ebca;
+}
+
+#panel .scenarios .option {
+  text-align: left;
+  min-height: 36px;
+  margin: 6px 0;
+  gap: 11px;
+  line-height: 1.15;
+}
+.scenarios b {
+  flex-shrink: 0;
+  text-align: center;
+}
+.scenarios small {
+  display: block;
+  font-size: 0.8em;
+  margin-top: 3px;
+  color: #d2c4fa;
+}
+.scenarios i {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 0.88em;
+  color: #bfb5dc;
+}
+.scenarios i.on {
+  color: #78f5bd;
+}
+#eventList {
+  border-color: #9269e2;
+}
+#eventHUD {
+  position: absolute;
+  right: 1.2%;
+  top: 1.5%;
+  color: var(--tone);
+  text-align: right;
+  font:
+    700 clamp(10px, min(1.42vw, 2.1vh), 20px)/1.24 'Space Grotesk',
+    sans-serif;
+  background: #120e2aed;
+  border: 1px solid #554279;
+  border-radius: 4px;
+  padding: 0.36em 0.74em 0.5em;
+  pointer-events: none;
+  box-shadow: 0 2px 0 #120a24;
+}
+#eventHUD b {
+  text-transform: uppercase;
+}
+#eventHUD span {
+  display: block;
+  color: #fff6e2;
+  font-size: 0.88em;
+}
+#eventHUD::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--tone);
+  height: 3px;
+  transform-origin: right;
+  transform: scaleX(var(--left));
+}
+.view .ammo {
+  position: absolute;
+  bottom: 4%;
+  right: 2%;
+  font-size: clamp(7px, min(1vw, 1.42vh), 16px);
+  padding: 1em 0.82em;
+  background: #130b2ae8;
+  border-bottom: 3px solid currentColor;
+}
+.view strong {
+  line-height: 1.4;
+  max-width: 60%;
+}
+.view small {
+  max-width: 63%;
+}
+@media (max-width: 850px) {
+  #eventHUD {
+    font-size: clamp(8px, 1.3vw, 11px);
+    padding: 4px 5px 6px;
+    max-width: 20%;
+  }
+  .view strong,
+  .view small {
+    padding: 6px;
+  }
+}
+@media (max-width: 600px) {
+  #eventHUD {
+    max-width: 28%;
+  }
+  #eventHUD span {
+    display: none;
+  }
+  .view strong {
+    font-size: 7px;
+    max-width: 54%;
+  }
+}
+.review #eventHUD {
+  display: none;
+}
+
+.sprite:has(.lookName) canvas {
+  display: block;
+  margin: auto;
+  height: min(16.7vh, 13.8vw);
+}
+.lookName {
+  display: block;
+  color: var(--pc);
+  font: clamp(7px, min(1.45vh, 1.35vw), 15px)/2 var(--pixel);
+  text-transform: uppercase;
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .sprite:has(.lookName) canvas {
+    height: 8vh;
+  }
+}
+.slot .sprite {
+  flex-direction: column;
+  gap: 0;
 }

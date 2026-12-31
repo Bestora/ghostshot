@@ -16,7 +16,7 @@ const lines = [
     [-10, 9, -10, 15],
   ],
 ]
-const paths = (id) => layouts[id]?.rides ?? lines[id]
+export const paths = (id) => layouts[id]?.rides ?? lines[id]
 const height = 2.06
 function offset(i, time) {
   return 0.5 - 0.5 * Math.cos(time * 0.91 + i * 1.7)

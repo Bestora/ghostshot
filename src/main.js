@@ -1,5 +1,6 @@
 import { initLanguage, changeLanguage, languageLabel, tr, word } from './language.js'
 import { controlsHelp, rules } from './help.js'
+import { initParty, eventIds, eventName, eventHint, enabledEvents, gaps, replan } from './scenarios.js'
 import { sound, stopRoundAudio } from './audio.js'
 import { beginHistory, recordPaths, recordFilm } from './history.js'
 import { installMovers } from './movers.js'
@@ -9,7 +10,7 @@ import { impactDuration } from './impact.js'
 import '@fontsource/press-start-2p/latin.css'
 import '@fontsource/space-grotesk/latin-700.css'
 import './style.css'
-import { logo, ghost, palette, nextLook } from './art.js'
+import { logo, ghost, palette, nextLook, lookNames } from './art.js'
 import { enableGunGame, updateStages } from './arsenal.js'
 import { stock } from './pickups.js'
 import { maps } from './themes/index.js'
@@ -93,6 +94,8 @@ function lobby(s) {
   document.querySelectorAll('.sprite canvas').forEach((el, i) => {
     ghost(el, i, s.skins[i], s.slots[i] === null)
     const card = el.closest('.slot')
+    if (s.slots[i] !== null)
+      el.insertAdjacentHTML('afterend', '<span class="lookName">' + lookNames[s.skins[i]] + '</span>')
     card.querySelector(typeof s.slots[i] === 'number' ? '.sprite' : '.source').id = 'seat' + i
   })
   focusLobby(s)
@@ -147,8 +150,55 @@ function warning() {
 const yesNo = (value) => (value ? tr('An', 'On') : tr('Aus', 'Off'))
 function optionText(s, id) {
   if (id === 'language') return '<b>↔</b>' + languageLabel(s)
-  if (id === 'aliens') return '<b>LT</b>Aliens · ' + yesNo(s.aliens)
-  if (id === 'dinosaurs') return '<b>RT</b>' + tr('Dinosaurier · ', 'Dinosaurs · ') + yesNo(s.dinosaurs)
+  if (id === 'shuffle')
+    return '<b>↔</b>' + 'Gun Game · ' + (s.shuffle ? tr('Zufall', 'Shuffle') : tr('Klassisch', 'Classic'))
+  if (id === 'specialAmmo')
+    return '<b>↔</b>' + tr('Spezialmunition · ', 'Special ammo · ') + yesNo(s.specialAmmo)
+  if (id === 'eventList')
+    return (
+      '<b>' +
+      (s.eventsOpen ? '−' : '+') +
+      '</b>' +
+      tr('Szenarien', 'Scenarios') +
+      ' · ' +
+      enabledEvents(s).length +
+      '/' +
+      eventIds.length
+    )
+  if (id === 'pace') {
+    const [min, max] = gaps[s.pace]
+    return '<b>↔</b>' + tr('Abstand', 'Break') + ' · ' + min + '–' + max + ' s'
+  }
+  if (id === 'requested')
+    return (
+      '<b>↔</b>' +
+      tr('Als Nächstes', 'Up next') +
+      ' · ' +
+      (s.requested ? eventName(s.requested) : tr('Zufall', 'Random'))
+    )
+  if (id === 'allEvents')
+    return (
+      '<b>↔</b>' +
+      (enabledEvents(s).length
+        ? tr('Alle ausschalten', 'Disable all')
+        : tr('Alle einschalten', 'Enable all'))
+    )
+  if (eventIds.includes(id)) {
+    const key = id === 'aliens' ? 'LT' : id === 'dinosaurs' ? 'RT' : '↔'
+    return (
+      '<b>' +
+      key +
+      '</b><span>' +
+      eventName(id) +
+      '<small>' +
+      eventHint(id) +
+      '</small></span><i class="' +
+      (s[id] ? 'on' : 'off') +
+      '">' +
+      yesNo(s[id]) +
+      '</i>'
+    )
+  }
   if (id === 'visibility')
     return '<b>X</b>' + tr('Sicht · ', 'Visibility · ') + word(visibility[s.visibility])
   if (id === 'speed')
@@ -167,14 +217,41 @@ function options(s) {
   )
 }
 function scenarios(s) {
-  return (
-    '<div class="scenarios"><strong>' +
-    tr('Szenarien', 'Scenarios') +
-    '</strong>' +
-    optionButton(s, 'aliens') +
-    optionButton(s, 'dinosaurs') +
-    '</div>'
-  )
+  const keys = [...(s.mode === 'lobby' ? ['shuffle'] : []), 'specialAmmo', 'eventList']
+  if (s.eventsOpen) {
+    keys.push('allEvents')
+    const ids = enabledEvents(s)
+    if (ids.length) keys.push('pace', 'requested')
+    keys.push(...eventIds.filter((id) => id !== 'jackpot' || s.specialAmmo))
+  }
+  return '<div class="scenarios">' + keys.map((id) => optionButton(s, id)).join('') + '</div>'
+}
+
+function changeParty(s, id, delta) {
+  const focus = document.activeElement?.id
+  if (id === 'eventList') s.eventsOpen = !s.eventsOpen
+  else if (id === 'allEvents') {
+    const on = !enabledEvents(s).length
+    for (const k of eventIds) s[k] = on
+  } else if (id === 'pace') s.pace = (s.pace + delta + gaps.length) % gaps.length
+  else if (id === 'requested') {
+    const choices = [null, ...enabledEvents(s)]
+    s.requested =
+      choices[(choices.indexOf(s.requested ?? null) + delta + choices.length) % choices.length]
+  } else {
+    s[id] = !s[id]
+    if (id === 'specialAmmo' && !s.specialAmmo)
+      for (const p of s.players || []) {
+        p.ammo = null
+        p.rounds = 0
+      }
+  }
+  if (id !== 'eventList' && id !== 'shuffle') replan(s)
+  const controls = document.querySelector('.scenarios')
+  if (controls) {
+    controls.outerHTML = scenarios(s)
+    focusPanel($(focus) || $(id) || $('eventList'))
+  }
 }
 function pause(s) {
   const selected =
@@ -299,12 +376,11 @@ function action(s, id, button, delta = 1) {
     s.arena = ((s.arena || 0) + delta + maps.length) % maps.length
     lobby(s)
   }
-  if (id === 'aliens' || id === 'dinosaurs') {
-    s[id] = !s[id]
-    s[id === 'aliens' ? 'alienAt' : 'dinoAt'] = s.mode === 'pause' ? s.time : 0
-    if ($(id)) $(id).innerHTML = optionText(s, id)
-    return
-  }
+  if (
+    eventIds.includes(id) ||
+    ['eventList', 'allEvents', 'shuffle', 'specialAmmo', 'requested', 'pace'].includes(id)
+  )
+    return changeParty(s, id, delta)
   if (id === 'visibility' || id === 'speed' || id === 'impact') {
     if (id === 'visibility') {
       s.visibility = (s.visibility + delta + visibility.length) % visibility.length
@@ -557,6 +633,7 @@ function controls(s, p) {
 }
 export function mount(s) {
   initLanguage(s)
+  initParty(s)
   s.impact ??= true
   if (s.mode === 'end') stopRoundAudio(s)
   s.visibility ??= 0

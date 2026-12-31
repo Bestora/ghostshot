@@ -14,6 +14,18 @@ Ghostshot startet bei deutscher Browsersprache auf Deutsch, sonst auf Englisch. 
 
 Jeder verbindet seinen Xbox-Controller über USB oder Bluetooth und drückt in der Lobby **A**. Mit **Menü ☰** startet ihr das Match. Ein Spieler mit Tastatur ist nicht erforderlich.
 
+## Screenshots
+
+| Vier Controller in der Lobby | Vierer-Splitscreen im Automatensalon |
+|---|---|
+| ![Yuzu, Astra, Pip und Coral in der Lobby](docs/screenshots/lobby.png) | ![Vier Perspektiven auf Greifautomat und Klaviertasten](docs/screenshots/penny-palace.png) |
+| **Mondgravitation über Neon City** | **Der Greifautomat im Zombie-Koop** |
+| ![Astronaut und Mond über der Stadt](docs/screenshots/moon.png) | ![Ein rosa Axolotl über der Flipperbahn](docs/screenshots/claw.png) |
+| **Schaumbad** | **Keksfabrik** |
+| ![Zwei Riesenenten, Kugelfisch und Pömpel](docs/screenshots/bubble-bath.png) | ![Keks mit Kochmütze und ein Croissant in Laufschuhen](docs/screenshots/cookie-factory.png) |
+
+## Steuerung
+
 | Aktion | Xbox | Tastatur und Maus im Solomodus |
 |---|---|---|
 | Bewegen und zielen | Linker und rechter Stick | WASD und Maus oder Pfeiltasten |
@@ -36,13 +48,13 @@ Jeder verbindet seinen Xbox-Controller über USB oder Bluetooth und drückt in d
 
 Für einen Wallrun schräg auf eine Wand zuspringen und weiter parallel zur Wand laufen. Erneut springen, um sich abzustoßen.
 
-In der Lobby wechselt **X** den Modus. **Y** oder **RB** wählt die nächste Karte, **LB** die vorherige. Wenn „Spiel starten“ ausgewählt ist, ändern links und rechts den eigenen Look. Es gibt acht Looks, darunter vier Anime-Figuren. Mit **↑** erreicht ihr die Spielerplätze, mit **↑ ↑** die Einstellungen. Mit **A** auf einem freien Platz fügt ihr einen Bot hinzu oder entfernt ihn wieder. Über **↓** erreicht ihr die Modus- und Kartenauswahl, über **↓ ↓** die Hilfe. **B** gibt den eigenen Platz frei.
+In der Lobby wechselt **X** den Modus. **Y** oder **RB** wählt die nächste Karte, **LB** die vorherige. Wenn „Spiel starten“ ausgewählt ist, ändern links und rechts den eigenen Look. Es gibt 16 Looks, darunter zwölf Anime-Figuren. Mit **↑** erreicht ihr die Spielerplätze, mit **↑ ↑** die Einstellungen. Mit **A** auf einem freien Platz fügt ihr einen Bot hinzu oder entfernt ihn wieder. Über **↓** erreicht ihr die Modus- und Kartenauswahl, über **↓ ↓** die Hilfe. **B** gibt den eigenen Platz frei.
 
 Bei Verbindungsverlust pausiert das Spiel. Ein Ersatzcontroller kann mit **A** den fehlenden Platz übernehmen. Danach mit **Menü ☰** fortsetzen.
 
 ## Karten
 
-Alle 13 Karten haben einen eigenen Grundriss auf 52 × 52 Spieleinheiten. Jede bietet mindestens zwei Tunnel und 18 Power-ups. Bei „Unsichtbar“ erscheinen zusätzlich drei violette Augen. Für die Boni auf Brücken und Tunneldächern müsst ihr hinaufklettern.
+Alle 16 Karten haben einen eigenen Grundriss auf 52 × 52 Spieleinheiten. Jede bietet mindestens zwei Tunnel und 18 Power-ups. Bei „Unsichtbar“ erscheinen zusätzlich drei violette Augen. Für die Boni auf Brücken und Tunneldächern müsst ihr hinaufklettern.
 
 Drückt **A** auf einem goldenen Katapult, um auf die Dächer zu springen. Mit **X** auf einem Portal reist ihr zum anderen Ring derselben Farbe. Nach drei Sekunden könnt ihr wieder hindurch.
 
@@ -61,16 +73,43 @@ Drückt **A** auf einem goldenen Katapult, um auf die Dächer zu springen. Mit *
 | Superhelden | Vom Viadukt zum Boulevard und durch drei U-Bahn-Tunnel | Portal |
 | Kirschblütental | Über die Torii zum Steingarten oder unten durch den Fluss | Portal |
 | Space (witzig) | Auf dem Förderband um den Drive-in oder oben quer über die Expressrutsche | Portal |
+| Schaumbad | Am Wannenrand entlang oder über die Seifenstücke hoch zur Duschstange | Portal |
+| Keksfabrik | Durch drei Öfen oder über die Waffeltreppe hoch zum Zuckerguss | Katapult |
+| Automatensalon | Über fünf Klaviertasten zum Greifarm über der Flipperbahn | Katapult |
 
-Vier bewegliche Plattformen tragen euch über die Straßen. Bälle, Tische, Stühle und Sonnenschirme reagieren auf Schüsse und Stöße. Die Szenarien lassen sich kombinieren. UFOs heben euch mit Traktorstrahlen an. Springt über die Schockwellen des T-Rex.
+Vier bewegliche Plattformen tragen euch über die Straßen. Bälle, Tische, Stühle und Sonnenschirme reagieren auf Schüsse und Stöße.
+
+## Szenarien
+
+Öffnet **Einstellungen → Szenarien** oder dasselbe Menü in der Pause. Über **Als Nächstes** könnt ihr ein Ereignis vorziehen. Bei **Zufall** kommt jedes aktive Szenario einmal dran, bevor neu gemischt wird. **LT** schaltet Aliens um, **RT** die Dinosaurier.
+
+Das erste Ereignis startet nach 6–10 Sekunden. Ein Countdown von drei Sekunden kündigt jedes Ereignis an. Es läuft immer nur eins. Unter **Abstand** wählt ihr 4–7, 7–14 (Standard) oder 18–30 Sekunden Pause dazwischen.
+
+- **Mondgravitation** eröffnet eure erste Runde. 14 Sekunden lang sinkt die Schwerkraft auf 30 Prozent. Lenkt in der Luft und schaut zu, wie lose Gegenstände langsam zu Boden sinken.
+- Bei der **Entenparade** stoßen euch Enten aus dem Weg. **Aliens** heben euch mit Traktorstrahlen an. Bei **Dinosaurier** springt ihr über die Schockwelle des T-Rex.
+- Auf **Glatteis** müsst ihr zum Bremsen gegenlenken. Die **Sturmfront** drückt euch zur Seite. **Wackelpudding** bremst euch in Pfützen, **Zuckerrausch** beschleunigt alle.
+- **Geysire** schießen euch in die Höhe, die **Saugkrake** zieht euch an und die **Zeitblase** verlangsamt Projektile. Beim **Jackpot** bekommen alle dieselbe Spezialmunition, sofern diese aktiviert ist.
 
 ## Spielregeln
 
-- Im Gun Game erhält jeder nach einem Treffer die nächste Waffe. Die Reihenfolge ist Rakete, Schwarm, Komet, Wirbel, Prisma, Flipper, Doppelhelix, Diskus, Lanze, Fächer, Granate, Säge, Bogen, Pulsar und Klinge. Für den Sieg ist ein Nahkampftreffer nötig.
+- Im Gun Game erhält jeder nach einem Treffer die nächste Waffe. Alle bekommen dieselben 15 Stufen aus 20 Waffen. Die Runde beginnt mit der Rakete und endet mit Pulsar und Klinge. Unter **Einstellungen → Gun Game → Klassisch** gilt die feste Reihenfolge Rakete, Schwarm, Komet, Wirbel, Prisma, Flipper, Doppelhelix, Diskus, Lanze, Fächer, Granate, Säge, Bogen, Pulsar und Klinge. Für den Sieg ist ein Nahkampftreffer nötig.
 - Der Schwarm lenkt drei Mikroraketen in Richtung sichtbarer Ziele. Der Komet schlägt im Bogen ein. Das Prisma zerfällt nach 3,2 Metern in fünf Splitter. Der Flipper wird bei bis zu sechs Abprallern schneller. Die Doppelhelix verschießt zwei umeinander kreisende Projektile. Die Säge schießt bei gehaltenem RT alle 0,52 Sekunden. Sie kehrt an der ersten Wand oder nach 14 Metern um und kann auf dem Hin- und Rückweg treffen.
 - Im Modus „Jeder gegen jeden“ sind die Waffen frei wählbar. Das Punkteziel legt ihr in den Einstellungen fest.
 - Im Roguelike starten alle mit drei Leben. Bei einem Abschuss wechseln beide Beteiligten die Waffe. Ihr erhaltet zu Beginn und nach jedem eigenen Abschuss drei Upgrades zur Auswahl. Nach sechs Sekunden gilt die Mitte. Wer zuletzt übrig bleibt, gewinnt.
 - Im Zombie-Koop überlebt ihr zusammen fünf Wellen mit einem Boss zum Schluss. Ihr startet mit drei Lebenspunkten und könnt euch gegenseitig keinen Schaden zufügen. Bleibt 1,25 Sekunden direkt bei einem gefallenen Mitspieler, um ihn mit zwei Lebenspunkten zurückzuholen. Zwischen den Wellen heilen stehende Spieler einen Punkt.
+
+## Waffen und Spezialmunition
+
+Der Kugelfisch bläht sich im Flug auf. Popcorn platzt nach sechs Metern oder an einer Wand in acht Körner. Der Hüpffrosch springt über den Boden. Die Eistüte verschießt drei Kugeln nacheinander. Zieht das Fadenkreuz dabei über mehrere Ziele. Der Pömpel klebt an der Wand und explodiert eine Sekunde später.
+
+Auf jeder Karte liegen acht Munitionskisten. Eine neue Kiste ersetzt die bisherige Munition. Die Anzeige zählt, wie oft ihr noch abdrücken könnt, bis wieder unbegrenzte Standardmunition gilt. In den Einstellungen und in der Pause könnt ihr Spezialmunition abschalten.
+
+| Munition | Schüsse | Wirkung |
+|---|---|---|
+| Nitro | 6 | Projektile fliegen 60 Prozent schneller |
+| Gummi | 5 | Zwei zusätzliche Abpraller |
+| Zwilling | 4 | Doppelte Salve |
+| Knall | 3 | Fügt eine Explosion hinzu oder vergrößert den Explosionsradius |
 
 ## Sicht, Power-ups und Treffer
 
@@ -114,4 +153,4 @@ Die geöffnete Web-App prüft alle 4,5 Sekunden die Datei `release.json`. Ein ne
 
 ## Entwicklung und Assets
 
-Die 3D-Darstellung nutzt Three.js. Stadt, Figuren, Waffen und Pixelgrafik entstehen aus den Modulen in `src/`. Die Musik „Nightshift“, die elf zusätzlichen Themenstücke und die Soundeffekte wurden für Ghostshot erzeugt. Die Schriftarten Press Start 2P und Space Grotesk werden über Fontsource lokal eingebunden.
+Die 3D-Darstellung nutzt Three.js. Stadt, Figuren, Waffen und Pixelgrafik entstehen aus den Modulen in `src/`. Die Musik „Nightshift“, die vierzehn zusätzlichen Themenstücke und die Soundeffekte wurden für Ghostshot erzeugt. Die Schriftarten Press Start 2P und Space Grotesk werden über Fontsource lokal eingebunden.

@@ -128,7 +128,7 @@ test('the horde can reach both tunnel roofs and isolated elevated positions with
   }
 })
 
-test('all thirteen costumes, revival beacons and the boss share one bounded draw batch', () => {
+test('all sixteen costumes, revival beacons and the boss share one bounded draw batch', () => {
   const scene = new T.Scene()
   const draw = hordeModels(T, scene)
   const s = game(0, 4)
@@ -152,6 +152,9 @@ test('all thirteen costumes, revival beacons and the boss share one bounded draw
     'space',
     'samurai',
     'fantasy',
+    'bath',
+    'bakery',
+    'arcade',
   ]) {
     s.theme = name === 'docks' ? '' : name
     s.activeArena = name === 'docks' ? 1 : 0
@@ -163,7 +166,7 @@ test('all thirteen costumes, revival beacons and the boss share one bounded draw
     expect(mesh.instanceMatrix.array.every(Number.isFinite)).toBe(true)
     colors.add(mesh.instanceColor.array.slice(0, mesh.count * 3).join())
   }
-  expect(colors.size).toBe(13)
+  expect(colors.size).toBe(16)
   draw({ horde: null })
   expect(scene.children[0].visible).toBe(false)
 })

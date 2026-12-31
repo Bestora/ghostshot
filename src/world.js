@@ -237,7 +237,29 @@ export function streetYaw(x, z) {
   return yaw
 }
 
-export function parkour(p, a, dt, time, sound) {
+// Extra horizontal movement always goes through parkour's collision substeps.
+function drift(p, e, dt, vx, vz) {
+  if (e.id === 'ice' && p.grounded) {
+    const grip = 1 - Math.exp(-dt * 2.15)
+    p.skateX = (p.skateX ?? vx) * (1 - grip) + vx * grip
+    p.skateZ = (p.skateZ ?? vz) * (1 - grip) + vz * grip
+    return [p.skateX, p.skateZ]
+  }
+  p.skateX = p.skateZ = undefined
+  if (e.id === 'rush') return [vx * 1.55, vz * 1.55]
+  if (e.id === 'gust') return [vx + e.windX * 3.25 * e.fade, vz + e.windZ * 3.25 * e.fade]
+  if (e.id === 'vortex') {
+    const x = e.x - p.x,
+      z = e.z - p.z,
+      pull = (4.5 * e.fade) / Math.max(2, Math.hypot(x, z))
+    return [vx + x * pull, vz + z * pull]
+  }
+  if (e.id === 'jelly' && p.y < 0.35 && e.pools.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 2.6))
+    return [vx * 0.4, vz * 0.4]
+  return [vx, vz]
+}
+
+export function parkour(p, a, dt, time, sound, e = {}) {
   const dx = Math.sin(p.yaw),
     dz = -Math.cos(p.yaw)
   const forward = a.forward || 0,
@@ -291,9 +313,12 @@ export function parkour(p, a, dt, time, sound) {
   if (wallRun) {
     p.vy = Math.max(-0.8, p.vy - 5 * dt)
     p.runTime = (p.runTime || 0) + dt
-  } else p.vy -= 19 * dt
-  const vx = (ux * speed + (p.boostX || 0)) * dt,
-    vz = (uz * speed + (p.boostZ || 0)) * dt
+  } else p.vy -= 19 * (e.gravity ?? 1) * dt
+  // A launch pad under lunar gravity would otherwise throw you over 19 m high.
+  if (e.id === 'moon') p.vy = Math.min(10.4, Math.max(-6, p.vy))
+  const [walkX, walkZ] = drift(p, e, dt, ux * speed, uz * speed)
+  const vx = (walkX + (p.boostX || 0)) * dt,
+    vz = (walkZ + (p.boostZ || 0)) * dt
   p.boostX = (p.boostX || 0) * Math.exp(-dt * 3.4)
   p.boostZ = (p.boostZ || 0) * Math.exp(-dt * 3.4)
   // Substeps keep a fast wall jump from skipping stairs or passing through a ledge.

@@ -11,9 +11,27 @@ import galaxy from './galaxy.js'
 import heroes from './heroes.js'
 import samurai from './samurai.js'
 import space from './space.js'
+import bath from './bath.js'
+import bakery from './bakery.js'
+import arcade from './arcade.js'
 import { walls, platforms, halfSize } from '../world.js'
 
-export const themes = { west, toys, fort, rainbow, cow, fantasy, ring, galaxy, heroes, samurai, space }
+export const themes = {
+  west,
+  toys,
+  fort,
+  rainbow,
+  cow,
+  fantasy,
+  ring,
+  galaxy,
+  heroes,
+  samurai,
+  space,
+  bath,
+  bakery,
+  arcade,
+}
 export const maps = [
   { name: 'Neon City', key: '' },
   { name: 'Cyberdocks', key: '' },
@@ -57,7 +75,9 @@ export function district(T, scene, key, arena) {
   const size = halfSize * 2
   box(0, -0.125, 0, size, 0.25, size, ground)
   const shade = (col, l) => '#' + new T.Color(col).multiplyScalar(l).getHexString()
-  const day = ['toys', 'fort', 'cow', 'heroes', 'samurai', 'west', 'galaxy'].includes(key)
+  const day = ['toys', 'fort', 'cow', 'heroes', 'samurai', 'west', 'galaxy', 'bath', 'bakery'].includes(
+    key,
+  )
   for (let i = 0; i < 650; i++) {
     const length = 0.08 + rand() * 0.45
     box(

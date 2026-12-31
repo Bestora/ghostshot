@@ -202,3 +202,32 @@ test('Xbox changes language without losing focus or altering the selected seat',
   await expect(page.locator('#start')).toHaveText('START GAME')
   expect(await page.evaluate(() => state.slots)).toEqual([0, null, null, null])
 })
+
+test('Xbox settings select the pace, queue a scenario and change the allowed events', async ({
+  page,
+}) => {
+  await send(page, 'stickUp', 'up', 'A', 'up', 'up', 'up')
+  await focus(page, 'eventList')
+  await send(page, 'A', 'down', 'down', 'right', 'down', 'right')
+  await focus(page, 'requested')
+  expect(await page.evaluate(() => [state.pace, state.requested])).toEqual([1, 'ducks'])
+  await send(page, 'up', 'up', 'A', 'down', 'A')
+  await focus(page, 'moon')
+  expect(await page.evaluate(() => [state.moon, state.ducks, state.requested])).toEqual([
+    true,
+    false,
+    null,
+  ])
+  await send(page, 'B')
+  await focus(page, 'settings')
+})
+
+test('two gamepads choose independent looks, including all eight guests', async ({ page }) => {
+  await page.evaluate(() => pad(1))
+  await send(page, 'A:1', 'left:1', ...Array(5).fill('right'))
+  await expect(page.locator('.lookName')).toHaveText(['Yuzu', 'Imp'])
+  await send(page, ...Array(7).fill('right'))
+  await expect(page.locator('.lookName')).toHaveText(['Ember', 'Imp'])
+  await send(page, 'right', 'right', 'right', 'right')
+  await expect(page.locator('.lookName')).toHaveText(['Ghost', 'Imp'])
+})

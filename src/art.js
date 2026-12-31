@@ -1,5 +1,17 @@
 import { idol } from './idols.js'
-const looks = [0, 4, 5, 6, 7, 1, 2, 3]
+import { costumes } from './costumes.js'
+export const lookNames = [
+  'Ghost',
+  'Cap',
+  'Royal',
+  'Imp',
+  'Sora',
+  'Pepper',
+  'Violet',
+  'Sunny',
+  ...costumes.map(([name]) => name),
+]
+const looks = [0, 4, 5, 6, 7, ...costumes.map((_, i) => 8 + i), 1, 2, 3]
 export function nextLook(skin, offset = 1) {
   return looks[(looks.indexOf(skin) + offset + looks.length) % looks.length]
 }

@@ -1,5 +1,7 @@
 import { layouts } from './layouts/index.js'
-import { fit, halfSize } from './world.js'
+import { ammoTypes } from './arsenal.js'
+import { plates } from './routes.js'
+import { fit, halfSize, refuges } from './world.js'
 export const bonuses = [
   {
     id: 'turbo',
@@ -27,7 +29,23 @@ export const bonuses = [
     charge: true,
   },
 ]
+// Separate ammo from the timed buffs. Colours and emblems match the remaining rounds on the HUD.
+const emblems = [
+  ['0001100', '0011000', '0110000', '1111111', '0000110', '0001100', '0011000'],
+  ['0011100', '0100010', '1000001', '1001001', '1000001', '0100010', '0011100'],
+  ['0100010', '1110111', '1110111', '1110111', '1110111', '0000000', '1110111'],
+  ['1001001', '0101010', '0011100', '1111111', '0011100', '0101010', '1001001'],
+]
+for (const [i, ammo] of ammoTypes.entries()) bonuses.push({ ...ammo, symbol: emblems[i] })
+export function equipAmmo(p, ammo, time) {
+  p.ammo = ammo.id
+  p.rounds = ammo.rounds
+  p.pickup = ammo.name
+  p.got = time
+}
+
 export function available(s, item) {
+  if (bonuses[item.kind].rounds && !s.specialAmmo) return false
   return item.available <= s.time && (!bonuses[item.kind].charge || s.visibility === 1)
 }
 // The last three items in each district sit on bridge decks or tunnel roofs.
@@ -97,6 +115,23 @@ export function stock(s, free, previous = []) {
         }
     })
     .filter(Boolean)
+  if (s.specialAmmo === undefined) return
+  const old = previous.filter((item) => bonuses[item.kind]?.rounds)
+  if (old.length) {
+    s.pickups.push(...old)
+    return
+  }
+  // Deal two sets over clear streets, away from launch pads, starts and other loot.
+  const occupied = [
+    ...plates(s.activeArena),
+    ...s.players.map((p) => [p.x, p.z]),
+    ...s.pickups.map((o) => [o.x, o.z]),
+  ]
+  const spots = refuges.filter(([x, z]) => occupied.every(([a, b]) => Math.hypot(x - a, z - b) > 2.35))
+  for (let i = 0; i < ammoTypes.length * 2 && spots.length; i++) {
+    const [[x, z]] = spots.splice(Math.floor(Math.random() * spots.length), 1)
+    s.pickups.push({ x, y: 0, z, kind: 4 + (i % ammoTypes.length), available: 0 })
+  }
 }
 export function collect(s, p, sound) {
   for (const item of s.pickups) {
@@ -109,6 +144,13 @@ export function collect(s, p, sound) {
       continue
     const bonus = bonuses[item.kind]
     if (bonus.charge && p.echoCharge) continue
+    if (bonus.rounds) {
+      if (p.ammo === bonus.id && p.rounds === bonus.rounds) continue
+      equipAmmo(p, bonus, s.time)
+      item.available = s.time + 17
+      sound('join')
+      continue
+    }
     item.available = s.time + 17
     if (bonus.charge) p.echoCharge = true
     else p[bonus.id] = s.time + (bonus.id === 'shield' ? 14 : 8)
@@ -122,7 +164,7 @@ export function pickupModels(T, scene, items) {
   const geometry = new T.BoxGeometry()
   const transform = new T.Matrix4()
   return items.map(({ kind, x, y, z }) => {
-    const { color, symbol } = bonuses[kind]
+    const { color, symbol, rounds } = bonuses[kind]
     const cubes = symbol
       .join('')
       .split('')
@@ -138,7 +180,20 @@ export function pickupModels(T, scene, items) {
           )
       }),
     )
-    mesh.scale.setScalar(0.68)
+    if (rounds) {
+      const caseBody = new T.Mesh(
+        new T.BoxGeometry(1.32, 1.3, 0.24),
+        new T.MeshBasicMaterial({ color: '#190e2d' }),
+      )
+      const rim = new T.Mesh(new T.BoxGeometry(1.46, 1.44, 0.15), new T.MeshBasicMaterial({ color }))
+      mesh.add(caseBody, rim)
+      for (let j = 0; j < mesh.count; j++) {
+        mesh.getMatrixAt(j, transform)
+        transform.elements[10] = 0.36
+        mesh.setMatrixAt(j, transform)
+      }
+    }
+    mesh.scale.setScalar(rounds ? 0.8 : 0.68)
     mesh.position.set(x, y + 1, z)
     scene.add(mesh)
     const ring = new T.Mesh(

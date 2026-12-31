@@ -15,8 +15,34 @@ export const arsenal = [
   { name: 'Doppelhelix', delay: 0.46, range: 33, speed: 24, helix: true },
   { name: 'Flipper', delay: 0.84, range: 53, speed: 17, bounces: 6, flipper: true },
   { name: 'Komet', delay: 1.38, range: 42, speed: 18, gravity: 12, blast: 3.75, comet: true },
+  { name: 'Kugelfisch', delay: 0.77, range: 29, speed: 15, puffer: true },
+  { name: 'Popcorn', delay: 0.96, range: 17, speed: 21, popcorn: true },
+  { name: 'Hüpffrosch', delay: 0.47, range: 35, speed: 17, gravity: 32, frog: true },
+  { name: 'Eistüte', delay: 0.68, range: 28, speed: 24, scoops: true },
+  { name: 'Pömpel', delay: 1.04, range: 38, speed: 18, blast: 3.2, plunger: true },
+]
+export const ammoTypes = [
+  { id: 'nitro', name: 'Nitro', color: '#ffe453', rounds: 6 },
+  { id: 'rubber', name: 'Gummi', color: '#ff80ce', rounds: 5 },
+  { id: 'twins', name: 'Zwilling', color: '#8ceaff', rounds: 4 },
+  { id: 'blast', name: 'Knall', color: '#ff854d', rounds: 3 },
 ]
 export const stages = [4, 9, 14, 2, 10, 13, 12, 7, 3, 1, 8, 11, 6, 0, 5]
+
+// Draw three distinct weapons per difficulty tier once for the whole lobby.
+// The opener, penultimate pistol and mandatory melee finish are fixed.
+export function shuffledStages(random = Math.random) {
+  const order = [4]
+  for (const pool of [
+    [9, 14, 2, 19],
+    [10, 13, 12, 16, 15],
+    [7, 3, 1, 18],
+    [8, 11, 6, 17],
+  ]) {
+    for (let i = 0; i < 3; i++) order.push(pool.splice(Math.floor(random() * pool.length), 1)[0])
+  }
+  return [...order, 0, 5]
+}
 
 // Keep existing scores, equipped weapons, pending shots and the original finish line.
 export function updateStages(s) {
@@ -25,10 +51,10 @@ export function updateStages(s) {
 
 export function enableGunGame(s) {
   s.gunGame = true
-  s.stages = stages
-  s.goal = stages.length
+  s.stages = s.shuffle ? shuffledStages() : stages
+  s.goal = s.stages.length
   for (const p of s.players) {
-    p.weapon = stages[Math.min(stages.length - 1, p.score)]
+    p.weapon = s.stages[Math.min(s.goal - 1, p.score)]
     p.cool = 0
   }
   s.traces = []
