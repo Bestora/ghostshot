@@ -4,10 +4,12 @@ import './style.css'
 import {logo,ghost,palette} from './art.js'
 import {start,step} from './sim.js'
 import {init,render} from './render.js'
+import {skyline} from './sky.js'
+import {icon} from './icons.js'
 
 export const api=1
 const $=id=>document.getElementById(id)
-const name=v=>v==='keys'?'Tastatur':v==='bot'?'Bot':v===null?'Bot hinzufügen':'Controller '+(v+1)
+const name=v=>v==='keys'?icon('pad')+' Beitreten':v==='bot'?icon('bot')+' Bot entfernen':v===null?icon('bot')+' Bot hinzufügen':icon('pad')+' Controller '+(v+1)
 function sound(s,key){
   if(!s.music){
     s.music=new Audio('/ghostshot.mp3')
@@ -23,14 +25,20 @@ function sound(s,key){
 function lobby(s){
   $('lobby').hidden=s.mode!=='lobby'
   $('match').hidden=s.mode==='lobby'
-  $('devices').textContent='◈  '+s.pads.size+' Controller'
-  $('audio').textContent=s.muted?'✕':'♫'
-  $('settings').textContent='⚙'
-  $('screen').textContent='⛶'
+  $('devices').innerHTML=icon('pad')+s.pads.size+' Controller'
+  $('audio').innerHTML=icon(s.muted?'muted':'audio')
+  $('settings').innerHTML=icon('settings')
+  $('screen').innerHTML=icon('screen')
+  $('pause').innerHTML=icon('pause')
+  $('start').innerHTML=icon('play')+'SPIEL STARTEN'
+  $('controls').innerHTML=icon('pad')+'Steuerung'
+  $('rules').innerHTML=icon('book')+'Spielregeln'
+  const ready=s.slots.some(v=>typeof v==='number')
+  document.querySelector('.join').innerHTML=ready?'<b class="a">A</b> Beitreten <i></i> <b class="b">B</b> Verlassen <i></i> ☰ Start':'Zum Beitreten <b class="a">A</b> am Controller drücken'
   $('slots').innerHTML=s.slots.map((source,i)=>`<div class="slot ${source===null?'empty':''}" style="--pc:${palette[i][0]}">
    <h2>SPIELER ${i+1}</h2>
    <button data-id="${i}" class="sprite" aria-label="${source===null?'Bot hinzufügen':'Aussehen ändern'}"><canvas></canvas></button>
-   <button data-slot="${i}" class="source">${source===null?'+ ':''}${name(source)}</button></div>`).join('')
+   <button data-slot="${i}" class="source" title="${source===null?'Bot hinzufügen':source==='keys'?'Controller verbinden':'Platz freigeben'}">${name(source)}</button></div>`).join('')
   document.querySelectorAll('.sprite canvas').forEach((el,i)=>ghost(el,i,s.skins[i],s.slots[i]===null))
 }
 function menu(s,title,content){
@@ -78,12 +86,17 @@ function action(s,id,button){
   const data=button?.dataset
   if(data?.slot!==undefined||data?.id!==undefined){
     const i=Number(data.slot??data.id)
+    if(data.slot!==undefined&&s.slots[i]==='keys'){
+      menu(s,'Beitreten','<p>Xbox-Controller per Bluetooth oder USB verbinden. Schließe diesen Hinweis und drücke auf jedem Controller einmal A. Mit der Menü-Taste startet ihr.</p><p>Ohne Controller startet das Spiel im Übungsmodus mit Maus und Tastatur.</p>')
+      return
+    }
     if(data.id!==undefined&&s.slots[i]!==null)s.skins[i]=(s.skins[i]+1)%4
-    else s.slots[i]=s.slots[i]===null?(s.slots.includes('keys')?'bot':'keys'):null
+    else s.slots[i]=s.slots[i]===null?'bot':null
     lobby(s)
   }
 }
 export function input(s,e){
+  if(e.type==='resize')skyline($('sky'))
   if(e.type==='click'&&e.target.closest('button')){
     const button=e.target.closest('button')
     action(s,button.id,button)
@@ -115,7 +128,9 @@ export function input(s,e){
   }
 }
 function poll(s){
-  const pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean)
+  let pads=[]
+  try { pads=Array.from(navigator.getGamepads?.()||[]).filter(p=>p?.connected!==false&&p) }
+  catch { s.denied=true }
   for(const idx of s.pads.keys())if(!pads.some(p=>p.index===idx)){
     s.pads.delete(idx)
     if(s.slots.includes(idx)){
@@ -134,9 +149,10 @@ function poll(s){
     const joined=s.slots.indexOf(id)
     if(s.mode==='lobby'&&!s.panel){
       if(press(0)&&joined===-1){
-        let slot=s.slots.indexOf(null)
+        // The keyboard is only a solo fallback. The first pad takes its seat.
+        let slot=s.slots.indexOf('keys')
+        if(slot<0)slot=s.slots.indexOf(null)
         if(slot<0)slot=s.slots.indexOf('bot')
-        if(slot<0)slot=s.slots.indexOf('keys')
         if(slot>=0){s.slots[slot]=id;sound(s,'join');lobby(s)}
       }else if(joined!==-1){
         if(press(1))s.slots[joined]=null
@@ -170,7 +186,22 @@ function controls(s,p){
   return {forward:-axis(1),side:axis(0),turn:axis(2),look:-axis(3),fire:pad.buttons[7],jump:pad.buttons[0],echo:pad.buttons[4]}
 }
 export function mount(s){
-  logo($('logo'));lobby(s)
+  if(!s.padsOnly){
+    const pads=s.slots.filter(v=>typeof v==='number').length
+    const key=s.slots.indexOf('keys')
+    if(pads&&key>=0){
+      s.slots[key]=null
+      if(s.mode==='play'||s.mode==='pause'){
+        const human=s.players.find(p=>p.source==='keys')
+        if(s.players.length>2)s.players=s.players.filter(p=>p!==human)
+        else if(human)human.source='bot'
+        s.fire=false
+        document.exitPointerLock?.()
+      }
+    }
+    s.padsOnly=true
+  }
+  logo($('logo'));skyline($('sky'));lobby(s)
   if(s.mode!=='lobby')init(s)
 }
 export function frame(s,dt){

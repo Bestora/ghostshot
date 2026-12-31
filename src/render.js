@@ -19,10 +19,10 @@ export function init(s){
   scene.add(new T.HemisphereLight(0xffeeff,0xa69bfc,1.7))
   const sun=new T.DirectionalLight('#ffeddb',2)
   sun.position.set(6,10,3);scene.add(sun)
-  box(scene,0,-.1,0,26,.2,26,'#302955')
-  for(let i=-12;i<=12;i+=2){
-    box(scene,i,.001,0,.03,.01,24,'#67599b',true)
-    box(scene,0,.001,i,24,.01,.03,'#67599b',true)
+  box(scene,0,-.1,0,42,.2,42,'#302955')
+  for(let i=-20;i<=20;i+=2){
+    box(scene,i,.001,0,.03,.01,40,'#67599b',true)
+    box(scene,0,.001,i,40,.01,.03,'#67599b',true)
   }
   walls.forEach(([x,z,w,d,h],i)=>{
     const col=color(i%4)
@@ -30,7 +30,7 @@ export function init(s){
     for(const y of [.18,h-.22]){
       box(scene,x,y,z,w+.02,.12,d+.02,col,true)
     }
-    if(i<4)for(let j=-10;j<=10;j+=4){
+    if(i<4)for(let j=-18;j<=18;j+=4){
       box(scene,x||j,2.4,z||j,x?1.35:.5,5.4,z?1.35:.5,'#262149')
       box(scene,x||j,3,z||j,x?1.4:.24,2.5,z?1.4:.24,col,true)
     }
@@ -82,7 +82,7 @@ export function render(s){
     camera.rotation.set(p.pitch,-p.yaw,0,'YXZ')
     actors.forEach(({spirit,gun,ray},j)=>{
       const o=s.players[j]
-      spirit.visible=i!==j&&!o.dead&&(o.cool>.34||p.pulse>5.6||o.pulse>5.6||o.immune>0)
+      spirit.visible=i!==j&&!o.dead&&(o.cool>.34||p.pulse>5.6||o.pulse>5.6)
       spirit.position.set(o.x,o.y+1,o.z)
       gun.visible=i===j&&!p.dead
       gun.position.set(Math.min(.27,camera.aspect*.31),-.264+Math.sin(s.time*3)*.008,-.56+Math.max(0,p.cool-.48)*.5)
@@ -99,7 +99,7 @@ export function render(s){
     Object.assign(el.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'})
     el.children[0].textContent='P'+(p.id+1)+(p.source==='bot'?' BOT':'')+'  '+p.score+'/'+s.goal
     el.children[1].style.opacity=p.cool>.1?.45:1
-    el.children[2].textContent='ECHO '+(p.pulse?Math.ceil(p.pulse)+'s':p.source==='keys'?'[Q]':'[LB]')
+    el.children[2].textContent=(p.immune>0?'SCHUTZ '+Math.ceil(p.immune)+'s  ':'')+'ECHO '+(p.pulse?Math.ceil(p.pulse)+'s':p.source==='keys'?'[Q]':'[LB]')
     el.children[3].textContent=p.dead?'P'+(p.killer+1)+' trifft dich':s.time-p.hit<.8?'+1 TREFFER':''
     el.classList.toggle('dead',!!p.dead)
   })

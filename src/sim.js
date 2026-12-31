@@ -1,9 +1,16 @@
 export const walls=[
-  [-12.5,0,1,26,5],[12.5,0,1,26,5],[0,-12.5,24,1,5],[0,12.5,24,1,5],
+  [-20.5,0,1,42,5],[20.5,0,1,42,5],[0,-20.5,40,1,5],[0,20.5,40,1,5],
   [-6,-2,2,3,3],[6,2,2,3,3],[-2,6,3,2,2],[2,-6,3,2,2],
-  [0,-9,2,2,1.3],[0,9,2,2,1.3],[-9,0,2,2,1.3],[9,0,2,2,1.3]
+  [0,-9,2,2,2],[0,9,2,2,2],[-9,0,2,2,2],[9,0,2,2,2],
+  ...[-1,1].flatMap(a=>[-1,1].flatMap(b=>[
+    [a*13,b*13,4,2,3],[a*14,b*10,2,4,3],
+    [a*5,b*14,4,2,2.7],[a*13,b*4,2,4,2.7]
+  ]))
 ]
 const spawns=[[-9,9],[9,-9],[9,9],[-9,-9]]
+export const refuges=[-1,1].flatMap(a=>[-1,1].flatMap(b=>[
+  [a*16,b*16],[a*5,b*17],[a*17,b*4],[a*17,b*11],[a*7,b*8]
+]))
 export function spawn(i){
   const [x,z]=spawns[i]
   return {x,z,y:0,vy:0,yaw:Math.atan2(-x,z),pitch:0,cool:0,immune:1,dead:0,pulse:0}
@@ -17,6 +24,23 @@ export function start(s){
   s.traces=[]
   s.mode='play'
   s.time=0
+}
+export function respawn(p,players){
+  const foes=players.filter(o=>o!==p&&o.dead<=0)
+  let best=-Infinity,spot
+  for(const [x,z] of refuges){
+    let nearest=40,exposed=0
+    for(const o of foes){
+      const d=Math.hypot(o.x-x,o.z-z)
+      nearest=Math.min(nearest,d)
+      if(d<.1||cast({x,z},(o.x-x)/d,(o.z-z)/d,d)>=d)exposed++
+    }
+    const safety=Math.min(23,nearest)-exposed*11-(nearest<10?40:0)
+      -(Math.hypot(p.x-x,p.z-z)<9?14:0)+Math.random()*5
+    if(safety>best){best=safety;spot=[x,z]}
+  }
+  const [x,z]=spot
+  Object.assign(p,spawn(0),{x,z,yaw:Math.atan2(-x,z),immune:3,aim:0})
 }
 function cast(p,dx,dz,max){
   let d=max
@@ -49,7 +73,7 @@ export function step(s,dt,controls,sound){
   for(const p of s.players){
     if(p.dead>0){
       p.dead-=dt
-      if(p.dead<=0)Object.assign(p,spawn(Math.floor(Math.random()*4)))
+      if(p.dead<=0)respawn(p,s.players)
       continue
     }
     const a=p.source==='bot'?bot(s,p,dt):controls(p)
@@ -73,7 +97,7 @@ export function step(s,dt,controls,sound){
     if(!a.fire||p.cool)continue
     p.cool=.65
     p.immune=0
-    let range=cast(p,dx,dz,35),target=null
+    let range=cast(p,dx,dz,60),target=null
     for(const o of s.players){
       if(o===p||o.dead||o.immune)continue
       const x=o.x-p.x,z=o.z-p.z,t=x*dx+z*dz

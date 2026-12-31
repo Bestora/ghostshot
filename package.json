@@ -2,10 +2,10 @@
   "name": "ghostshot",
   "version": "1.0.0",
   "scripts": {
-    "test": "playwright test",
+    "test": "vite build --outDir staging && node bundle.js staging && playwright test",
     "dev": "npm run build && npm start",
     "start": "node server.js",
-    "build": "vite build"
+    "build": "vite build && node bundle.js dist"
   },
   "type": "module",
   "dependencies": {
@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "rolldown": "^1.6.0",
     "vite": "^8.4.6"
   },
   "private": true

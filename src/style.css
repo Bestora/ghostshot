@@ -43,3 +43,11 @@ h1{margin:0}#logo{width:72%;display:block;margin:auto}
 :root{font-size:14px}#tools button{height:36px;width:36px;font-size:18px}
 .join{margin:2vh 0}footer{bottom:2%}
 }
+header,footer{z-index:2;pointer-events:none}header button,footer button{pointer-events:auto}
+.icon{display:inline-block;width:1.28em;height:1.28em;vertical-align:middle;flex-shrink:0;shape-rendering:crispEdges}
+button{display:inline-flex;align-items:center;justify-content:center;gap:.6em}
+.primary:before{display:none}
+#tools button .icon{width:24px;height:24px}
+#devices .icon{color:#51f5ff;width:28px;height:28px}
+.join i{height:1em;width:2px;background:#a993c8;margin:0 .6em}
+.b{display:inline-grid;place-items:center;width:1.55em;height:1.55em;background:#ff6b85;color:#511538;border-radius:50%;text-shadow:none;box-shadow:0 3px #8b1841}

@@ -56,6 +56,10 @@ function frame(time){
 for(const name of ['keydown','keyup','mousedown','mouseup','mousemove','click','resize','blur','contextmenu','gamepaddisconnected','pointerlockchange','fullscreenchange']){
   window.addEventListener(name,e=>active?.input(session,e))
 }
-refresh()
+active=Ghostshot
+revision=JSON.stringify(initialRelease)
+style=document.getElementById('initialStyle')
+active.mount(session)
+document.documentElement.dataset.release=initialRelease.file
 setInterval(refresh,4500)
 requestAnimationFrame(frame)
