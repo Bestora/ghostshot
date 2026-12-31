@@ -1,0 +1,192 @@
+import '@fontsource/press-start-2p/latin.css'
+import '@fontsource/space-grotesk/latin-700.css'
+import './style.css'
+import {logo,ghost,palette} from './art.js'
+import {start,step} from './sim.js'
+import {init,render} from './render.js'
+
+export const api=1
+const $=id=>document.getElementById(id)
+const name=v=>v==='keys'?'Tastatur':v==='bot'?'Bot':v===null?'Bot hinzufügen':'Controller '+(v+1)
+function sound(s,key){
+  if(!s.music){
+    s.music=new Audio('/ghostshot.mp3')
+    s.music.loop=true
+  }
+  s.music.volume=s.muted?0:s.volume
+  if(s.music.paused&&!s.muted)s.music.play().catch(()=>{})
+  if(s.muted||!key)return
+  const effect=new Audio('/sfx/'+key+'.mp3')
+  effect.volume=s.effects
+  effect.play().catch(()=>{})
+}
+function lobby(s){
+  $('lobby').hidden=s.mode!=='lobby'
+  $('match').hidden=s.mode==='lobby'
+  $('devices').textContent='◈  '+s.pads.size+' Controller'
+  $('audio').textContent=s.muted?'✕':'♫'
+  $('settings').textContent='⚙'
+  $('screen').textContent='⛶'
+  $('slots').innerHTML=s.slots.map((source,i)=>`<div class="slot ${source===null?'empty':''}" style="--pc:${palette[i][0]}">
+   <h2>SPIELER ${i+1}</h2>
+   <button data-id="${i}" class="sprite" aria-label="${source===null?'Bot hinzufügen':'Aussehen ändern'}"><canvas></canvas></button>
+   <button data-slot="${i}" class="source">${source===null?'+ ':''}${name(source)}</button></div>`).join('')
+  document.querySelectorAll('.sprite canvas').forEach((el,i)=>ghost(el,i,s.skins[i],s.slots[i]===null))
+}
+function menu(s,title,content){
+  $('shade').hidden=!title
+  s.panel=title
+  if(title){
+    $('panel').innerHTML=`<h2 id="heading">${title}</h2>${content}<button id="back">${s.mode==='end'?'Zur Lobby':s.mode==='pause'?'Fortsetzen':'Schließen'}</button>`
+    $('panel').querySelector('button').focus()
+  }
+}
+function begin(s){
+  if(s.slots.every(x=>x===null||x==='bot'))s.slots[0]='keys'
+  start(s);init(s);lobby(s);menu(s,null)
+  if(s.slots.includes('keys'))$('world').requestPointerLock?.()?.catch(()=>{})
+}
+function pause(s){
+  s.mode='pause';s.fire=false;document.exitPointerLock?.()
+  menu(s,'Pause','<button id="home">Zur Lobby</button>')
+  $('back').focus()
+}
+function home(s){
+  document.exitPointerLock?.()
+  s.mode='lobby'
+  s.slots=s.slots.map(x=>typeof x==='number'&&!s.pads.has(x)?null:x)
+  lobby(s);menu(s,null)
+}
+function action(s,id,button){
+  sound(s,'click')
+  if(id==='home'||id==='back'&&s.mode==='end')return home(s)
+  if(id==='back'){
+    if(s.mode==='pause'){
+      if(s.players.some(p=>typeof p.source==='number'&&!s.pads.has(p.source)))return
+      s.mode='play'
+      if(s.slots.includes('keys'))$('world').requestPointerLock?.()?.catch(()=>{})
+    }
+    menu(s,null)
+  }
+  if(id==='pause')pause(s)
+  if(id==='start'||id==='again')begin(s)
+  if(id==='audio'){s.muted=!s.muted;sound(s);lobby(s)}
+  if(id==='screen')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
+  if(id==='settings')menu(s,'Einstellungen',`<label>Punkteziel <input id="goal" type="number" min="1" max="30" value="${s.goal}"></label>`+['volume','effects','sensitivity'].map((k,i)=>`<label>${['Musik','Effekte','Empfindlichkeit'][i]}<input id="${k}" type="range" min="${i===2?.2:0}" max="${i===2?2:1}" step=".01" value="${s[k]}"></label>`).join(''))
+  if(id==='rules')menu(s,'Spielregeln','<p>Alle Geister sind unsichtbar. Schau auf die anderen Bildschirme und nutze die farbigen Wände zur Orientierung.</p><p>Beim Schießen wirst du kurz sichtbar. Ein Echo deckt alle Geister auf und verrät auch dich.</p><p>Jeder Treffer gibt einen Punkt. Wer zuerst '+s.goal+' Punkte hat, gewinnt. Allein spielst du gegen einen Bot.</p>')
+  if(id==='controls'||id==='devices')menu(s,'Steuerung','<p>Xbox-Controller per USB oder Bluetooth verbinden und A zum Beitreten drücken. Mit B verlässt du die Lobby.</p><p>Linker Stick · Laufen<br>Rechter Stick · Zielen<br>RT · Schießen &nbsp; LB · Echo<br>A · Springen &nbsp; Menü · Start / Pause</p><p>WASD · Laufen &nbsp; Maus · Zielen<br>Klick oder F · Schießen<br>Leertaste · Springen &nbsp; Q · Echo<br>P · Pause</p>')
+  const data=button?.dataset
+  if(data?.slot!==undefined||data?.id!==undefined){
+    const i=Number(data.slot??data.id)
+    if(data.id!==undefined&&s.slots[i]!==null)s.skins[i]=(s.skins[i]+1)%4
+    else s.slots[i]=s.slots[i]===null?(s.slots.includes('keys')?'bot':'keys'):null
+    lobby(s)
+  }
+}
+export function input(s,e){
+  if(e.type==='click'&&e.target.closest('button')){
+    const button=e.target.closest('button')
+    action(s,button.id,button)
+  }
+  if(e.type==='keydown'){
+    s.keys.add(e.code)
+    if(e.repeat)return
+    if(e.code==='Escape'||e.code==='KeyP'){
+      if(s.panel)action(s,'back')
+      else if(s.mode==='play')pause(s)
+    }else if(e.code==='Enter'&&s.mode==='lobby'&&!s.panel&&!document.activeElement.matches('button')){
+      e.preventDefault();action(s,'start')
+    }
+  }
+  if(e.type==='keyup')s.keys.delete(e.code)
+  if(e.type==='blur'){s.fire=false;s.keys.clear()}
+  if(s.mode==='play'){
+    const p=s.players.find(o=>o.source==='keys')
+    if(!p)return
+    if(e.type==='mousedown'&&e.target===$('world')){
+      if(!document.pointerLockElement)$('world').requestPointerLock?.()?.catch(()=>{})
+      s.fire=true
+    }
+    if(e.type==='mouseup')s.fire=false
+    if(e.type==='mousemove'&&(document.pointerLockElement||s.fire)){
+      p.yaw+=e.movementX*.0026*s.sensitivity
+      p.pitch-=e.movementY*.0022*s.sensitivity
+    }
+  }
+}
+function poll(s){
+  const pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean)
+  for(const idx of s.pads.keys())if(!pads.some(p=>p.index===idx)){
+    s.pads.delete(idx)
+    if(s.slots.includes(idx)){
+      if(s.mode==='lobby')s.slots[s.slots.indexOf(idx)]=null
+      else if(s.mode==='play')pause(s)
+    }
+    lobby(s)
+  }
+  for(const pad of pads){
+    const id=pad.index
+    const old=s.pads.get(id)
+    const buttons=pad.buttons.map(b=>b.pressed)
+    const press=i=>buttons[i]&&!old?.buttons[i]
+    s.pads.set(id,{buttons,axes:pad.axes})
+    if(!old)lobby(s)
+    const joined=s.slots.indexOf(id)
+    if(s.mode==='lobby'&&!s.panel){
+      if(press(0)&&joined===-1){
+        let slot=s.slots.indexOf(null)
+        if(slot<0)slot=s.slots.indexOf('bot')
+        if(slot<0)slot=s.slots.indexOf('keys')
+        if(slot>=0){s.slots[slot]=id;sound(s,'join');lobby(s)}
+      }else if(joined!==-1){
+        if(press(1))s.slots[joined]=null
+        if(press(14)||press(15))s.skins[joined]=(s.skins[joined]+(press(15)?1:3))%4
+        if(press(1)||press(14)||press(15))lobby(s)
+        if(press(9))begin(s)
+      }
+    }else if(s.mode==='play'&&press(9)&&joined>=0)pause(s)
+    else if(s.panel){
+      if(s.mode==='pause'&&press(0)&&joined<0){
+        const p=s.players.find(p=>typeof p.source==='number'&&!s.pads.has(p.source))
+        if(p){p.source=id;s.slots[p.id]=id;continue}
+      }
+      if(press(9)||press(1))action(s,'back')
+      else if(press(0))document.activeElement.click()
+      else if(press(12)||press(13)){
+        const list=Array.from($('panel').querySelectorAll('button'))
+        list[(list.indexOf(document.activeElement)+1)%list.length].focus()
+      }
+    }
+  }
+}
+function controls(s,p){
+  if(p.source==='keys'){
+    const k=key=>Number(s.keys.has(key))
+    return {forward:k('KeyW')-k('KeyS'),side:k('KeyD')-k('KeyA'),turn:k('ArrowRight')-k('ArrowLeft'),look:k('ArrowUp')-k('ArrowDown'),echo:k('KeyQ'),fire:k('KeyF')||s.fire,jump:k('Space')}
+  }
+  const pad=s.pads.get(p.source)
+  if(!pad)return {}
+  const axis=i=>Math.abs(pad.axes[i])>.15?pad.axes[i]:0
+  return {forward:-axis(1),side:axis(0),turn:axis(2),look:-axis(3),fire:pad.buttons[7],jump:pad.buttons[0],echo:pad.buttons[4]}
+}
+export function mount(s){
+  logo($('logo'));lobby(s)
+  if(s.mode!=='lobby')init(s)
+}
+export function frame(s,dt){
+  poll(s)
+  if(s.panel==='Einstellungen'){
+    for(const k of ['volume','sensitivity','effects'])s[k]=Number($(k).value)
+    s.goal=Math.max(1,Math.min(30,Math.round(Number($('goal').value))))
+    if(s.music)s.music.volume=s.muted?0:s.volume
+  }
+  if(s.mode==='play'){
+    step(s,dt,p=>controls(s,p),key=>sound(s,key))
+    render(s)
+    if(s.mode==='end'){
+      document.exitPointerLock?.()
+      sound(s,'win')
+      menu(s,'P'+(s.winner+1)+' gewinnt!',s.players.map(p=>'<p>Spieler '+(p.id+1)+' · '+p.score+'</p>').join('')+'<button id="again">Revanche</button>')
+    }
+  }
+}

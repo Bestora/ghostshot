@@ -1,0 +1,21 @@
+{
+  "name": "ghostshot",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "playwright test",
+    "dev": "npm run build && npm start",
+    "start": "node server.js",
+    "build": "vite build"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/press-start-2p": "^6.0.1",
+    "@fontsource/space-grotesk": "^6.0.2",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "vite": "^8.4.6"
+  },
+  "private": true
+}
