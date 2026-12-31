@@ -187,3 +187,18 @@ test('Xbox results ignore held inputs during the lock, navigate and replay', asy
   await expect(page.locator('#panel')).toBeHidden()
   expect(await page.evaluate(() => state.players[0].score)).toBe(0)
 })
+
+test('Xbox changes language without losing focus or altering the selected seat', async ({ page }) => {
+  await send(page, 'up', 'up', 'A', 'up')
+  await focus(page, 'language')
+  await expect(page.locator('#language')).toContainText('Auto (Deutsch)')
+  await send(page, 'right')
+  await focus(page, 'language')
+  await expect(page.locator('#heading')).toHaveText('Settings')
+  await send(page, 'left')
+  await expect(page.locator('#heading')).toHaveText('Einstellungen')
+  await send(page, 'A', 'B')
+  await focus(page, 'settings')
+  await expect(page.locator('#start')).toHaveText('START GAME')
+  expect(await page.evaluate(() => state.slots)).toEqual([0, null, null, null])
+})

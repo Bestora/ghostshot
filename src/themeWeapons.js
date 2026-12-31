@@ -1,3 +1,4 @@
+import { tr } from './language.js'
 // Display names follow the arsenal's stable weapon IDs, independent of stage order.
 const names = {
   west: 'Sechser|Doppelflinte|Goldrausch|Adlerauge|Dynamitzug|Bowie|Präriebogen|Hufeisen|Pulverfass|Hornissen|Goldstaub|Sporn|Lasso|Querschläger|Hochofen',
@@ -18,9 +19,29 @@ const names = {
   fantasy:
     'Zauberfunke|Feenstaub|Hexenfeuer|Seelenblick|Drachenodem|Runenschwert|Elfenbogen|Mondscheibe|Zaubertrank|Irrlichter|Seelenstein|Runenrad|Doppelzauber|Koboldball|Meteor',
 }
-for (const theme of Object.keys(names)) names[theme] = names[theme].split('|')
+const english = {
+  west: 'Six-Shooter|Double Barrel|Gold Rush|Eagle Eye|Dynamite Train|Bowie|Prairie Bow|Horseshoe|Powder Keg|Hornets|Gold Dust|Spur|Lasso|Ricochet|Furnace',
+  fort: 'Flare Gun|Scattershot|Gale|Spyglass|Coastal Rocket|Bayonet|Rope Bow|Plate Mine|Mortar|Squadron|Beacon|Propeller|Twin Radio|Ricochet|Fire Shot',
+  toys: 'Snap Pop|Confetti|Rat-a-Tat|Clicker|Foam Rocket|Plastic Saber|Suction Cup|Flying Disc|Bouncy Ball|Marble Rain|Kaleidoscope|Gear|Swirl|Pinball|Fireball',
+  cow: 'Milk Jet|Cream Shot|Moo Gun|Cow Eye|Hay Bomb|Horn Tip|Willow Bow|Cheese Wheel|Dung Ball|Horseflies|Milk Glass|Mower|Braid|Rubber Udder|Flame Cheese',
+  ring: 'Ember|Ash Rain|Slag|Obsidian|Lava Flow|Flame Blade|Fire Bow|Seal|Boulder|Fire Spirits|Fire Opal|Thorn Wheel|Serpents|Echo Shard|Eruption',
+  galaxy:
+    'Ion Beam|Solar Wind|Microbolt|Light Lance|Thruster|Star Blade|Plasma Bow|Orbit|Graviton|Drones|Binary Star|Rotor|Wormhole|Asteroid|Supernova',
+  heroes:
+    'Valor Bolt|Storm Fist|Speed|Far Sight|Sky Strike|Honor Blade|Victory Bow|Shield Toss|Thunderclap|Lightbirds|Valor Gem|Turbo Saw|Twin Valor|Boomerang|Meteor Strike',
+  rainbow:
+    'Paint Drop|Sprinkles|Candy Storm|Bright Spot|Cloud Ride|Candy Cane|Rainbow Bow|Lollipop|Fizz Bomb|Glitter Dust|Spectrum|Whirlwind|Licorice|Gumball|Shooting Star',
+  space:
+    'Ketchup|Popcorn|Fries|TV|Hot Dog|Pizza Knife|Noodle Bow|UFO|Meatball|Space Peas|Soda|Pizza Wheel|Spaghetti|Bubble Gum|Chili Bomb',
+  samurai:
+    'Spark Rain|Fan Shot|Bamboo Fire|Crane Eye|Fire Dragon|Katana|Yumi|Throwing Star|Thunder Orb|Koi Swarm|Cherry Blossom|Steel Wheel|Twin Wind|Wind Spirit|Volcano Spirit',
+  fantasy:
+    'Magic Spark|Fairy Dust|Witchfire|Soul Sight|Dragon Breath|Rune Sword|Elven Bow|Moon Disc|Potion|Wisps|Soul Stone|Rune Wheel|Twin Spell|Goblin Ball|Meteor',
+}
+for (const table of [names, english])
+  for (const key of Object.keys(table)) table[key] = table[key].split('|')
 export function themeName(theme, id) {
-  return names[theme]?.[id]
+  return tr(names, english)[theme]?.[id]
 }
 
 // Frame, main finish, edge metal, highlight and illuminated inlay.

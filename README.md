@@ -1,80 +1,99 @@
 # Ghostshot
 
-Lokaler 3D-Splitscreen-Shooter für zwei bis vier Personen am selben Bildschirm. Zum Üben genügt ein Controller oder eine Tastatur mit Maus. In diesem Fall ergänzt das Spiel automatisch einen Bot.
+[Deutsche Anleitung](README.de.md)
 
-## Spielen
+A local split-screen shooter for one to four players. Read the other screens, follow projectile trails and use landmarks to find invisible opponents. Everyone plays on one computer with their own controller. A solo player can practice against a bot or take on the zombie horde alone.
 
-Öffnet die Web-App in einem eigenen Tab, am besten in Chrome oder Edge mit WebGL 2. Die Gamepad-API benötigt einen sicheren Kontext wie HTTPS oder localhost. Falls der Browser den Ton sperrt, einmal in das Fenster klicken.
+**Photosensitivity warning** · Impact Frames add intense light effects, high-contrast hit frames and camera movement. They start enabled. Press **RB** in Settings to switch them off before playing.
 
-Jeder verbindet seinen Xbox-Controller über USB oder Bluetooth und drückt in der Lobby **A**. Mit **Menü ☰** startet ihr das Match. Ein Spieler mit Tastatur ist nicht erforderlich.
+## Play
 
-| Aktion | Xbox | Tastatur und Maus im Solomodus |
+Open the game in its own tab with WebGL 2 enabled, preferably in Chrome or Edge. Use HTTPS or localhost for the Gamepad API. If the browser blocks audio, click inside the game once.
+
+1. Connect Xbox controllers over USB or Bluetooth. Press **A** on each one to join.
+2. Choose a mode with **X**. Use **Y** or **RB** for the next map and **LB** for the previous one.
+3. While **Start Game** is selected, press left or right to cycle through eight player styles. Press **Menu ☰** to start.
+
+The game uses English by default and switches to German for German browser locales. In **Settings → Language**, select **Auto**, **English** or **Deutsch**. The language applies to everyone on the same screen. The browser remembers the choice when local storage is available.
+
+If a controller disconnects, the game pauses. Press **A** on a replacement controller to reclaim the missing slot and **Menu ☰** to resume.
+
+## Controls
+
+| Action | Xbox | Solo keyboard and mouse |
 |---|---|---|
-| Bewegen und zielen | Linker und rechter Stick | WASD und Maus oder Pfeiltasten |
-| Feuern | RT | Linksklick oder F |
-| Bogen spannen | RT halten und loslassen | Linksklick oder F halten und loslassen |
-| Lanze vergrößern | LT | Linke Umschalttaste |
-| Springen | A | Leertaste |
-| Echo | LB | Q |
-| Waffenwechsel im freien Spiel | Y | E |
-| Pause | Menü ☰ | P |
-| Menüauswahl | Steuerkreuz oder linker Stick, A bestätigen, B zurück | Maus |
-| Längere Texte lesen | Rechter Stick | Mausrad |
-| Einstellungen ändern | Hoch/runter zum Feld, links/rechts für den Wert | Maus |
-| Impact Frames | RB in der Pause oder den Einstellungen | Klick auf „Impact Frames“ |
-| Katapult in Neon City | A im goldenen Ring | Leertaste |
-| Portal in Cyberdocks | X im türkisfarbenen oder pinken Ring | X |
-| Siegtreffer und Laufwege erneut ansehen | X auf der Siegestafel | Klick auf „Wiederholung“ |
+| Move and aim | Left and right sticks | WASD and mouse or arrow keys |
+| Fire | RT | Left click or F |
+| Draw and release bow | Hold and release RT | Hold and release left click or F |
+| Zoom with the Lance | LT | Left Shift |
+| Jump | A | Space |
+| Echo scan | LB | Q |
+| Cycle weapons in Free-for-all or Zombie co-op | Y | E |
+| Pick a Roguelike upgrade | D-pad ← ↑ → | 1, 2, 3 |
+| Use a launch pad or portal | A or X | Space or X |
+| Pause | Menu ☰ | P |
+| Navigate, select and return | D-pad or left stick, A and B | Click |
+| Scroll through help | Right stick | Mouse wheel |
+| Replay the winning hit and routes | X on results | Click Replay |
 
-Für einen Wallrun schräg auf eine Wand zuspringen und weiter parallel zur Wand laufen. Erneut springen, um sich abzustoßen.
+With **Start Game** selected, move up to the player slots and up again for Settings. Select an empty slot with **A** to add a bot, or select a bot to remove it. **B** releases your own slot. Move down from Start Game to the mode and map buttons or down twice for help. In Settings, move vertically between options and horizontally to change values.
 
-In der Lobby wechselt **X** den Modus und **Y** die Karte. Wenn „Spiel starten“ ausgewählt ist, ändern links und rechts den eigenen Look. Mit **↑** erreicht ihr die Spielerplätze, mit **↑ ↑** die Einstellungen. Mit **A** auf einer freien Karte fügt ihr einen Bot hinzu oder entfernt ihn wieder. Über **↓** erreicht ihr die Modus- und Kartenauswahl, über **↓ ↓** die Hilfe. **B** gibt den eigenen Platz frei.
+## Modes
 
-Bei Verbindungsverlust pausiert das Spiel. Ein Ersatzcontroller kann mit **A** den fehlenden Platz übernehmen. Danach mit **Menü ☰** fortsetzen.
+- **Gun Game** advances one stage per kill. The sequence is Rocket, Swarm, Comet, Vortex, Prism, Pinball, Double Helix, Discus, Lance, Fan Shot, Grenade, Saw, Bow, Pulsar and Blade. The last kill requires melee. The blade wielder becomes visible for half a second at random intervals of three to seven seconds.
+- **Free-for-all** lets you switch weapons at will. Set the winning score in Settings.
+- **Roguelike** gives each player three lives and a random weapon. Both players get new weapons after a kill. Choose one of three upgrades at the start and after each kill. The middle option is selected after six seconds. Last survivor wins.
+- **Zombie co-op** gives your team five waves, three health points each and a final boss. Friendly fire is disabled. Stay within 2.2 metres of a downed teammate for 1.25 seconds to revive them with two health points. Standing players recover one point between waves.
 
-## Karten
+## Visibility, power-ups and impact
 
-Neon City und Cyberdocks messen je 52 × 52 Spieleinheiten. Jede Karte bietet zwei Tunnel, erhöhte Routen und 18 Power-ups. Bei „Unsichtbar“ erscheinen zusätzlich drei violette Augen. Auch auf den Brücken und Tunneldächern liegen Boni. Wer sich darunter befindet, muss erst hinauf.
+Press **X** while paused to change visibility. Echo outlines show the player number and distance through walls anywhere on the map. Arrows point toward players outside the camera view. Walls still stop projectiles.
 
-- In Neon City fährt eine Schwebebahn zwischen Pagoden und einer riesigen Glückskatze. Mit **A** auf einem der sechs goldenen Katapulte erreicht ihr die Dächer. Sucht die Tunnel METRO und FLUX.
-- In Cyberdocks schweben leuchtende Quallen über dem Hafen mit Kraken, U-Boot und den Tunneln PIER 1 und PIER 2. Mit **X** auf einem Portal reist ihr zum anderen Ring derselben Farbe. Nach drei Sekunden könnt ihr wieder hindurch.
+| Visibility | What you see |
+|---|---|
+| Echo | Shots briefly expose the shooter. LB scans for 1.4 seconds and briefly exposes you. The scan is ready again seven seconds after activation. |
+| Invisible | Shots keep you hidden. Collect a purple eye to store one LB scan. Only your viewport shows the outlines for 1.4 seconds. |
+| Visible | Players are visible in direct line of sight. |
+| Always-on Echo | Live outlines stay on for everyone, even through walls. |
 
-## Spielregeln
+Green boosts movement speed. Yellow raises fire rate and doubles projectile speed for shots fired during the eight-second boost. Blue blocks one hit within 14 seconds. Pickups return after 17 seconds. Respawn protection lasts three seconds or until you attack.
 
-- Im Gun Game erhält jeder nach einem Treffer die nächste Waffe. Die Reihenfolge ist Rakete, Schwarm, Komet, Wirbel, Prisma, Flipper, Doppelhelix, Diskus, Lanze, Fächer, Granate, Säge, Bogen, Pulsar und Klinge. Für den Sieg ist ein Nahkampftreffer nötig.
-- Der Schwarm lenkt drei Mikroraketen in Richtung sichtbarer Ziele. Der Komet schlägt im Bogen ein. Das Prisma zerfällt nach 3,2 Metern in fünf Splitter. Der Flipper wird bei bis zu sechs Abprallern schneller. Die Doppelhelix verschießt zwei umeinander kreisende Projektile. Die Säge kehrt an der ersten Wand oder nach zwölf Metern zu euch zurück.
-- Im Modus „Jeder gegen jeden“ sind die Waffen frei wählbar. Das Punkteziel legt ihr in den Einstellungen fest.
-- Die Sichtregel lässt sich in der Pause mit **X** ändern. Im Modus „Echo“ enttarnt ein Schuss kurz den Schützen. Ein Echo deckt erreichbare Gegner und den Auslöser auf. „Sichtbar“ zeigt alle Figuren. Feste Hindernisse blockieren die Sicht.
-- Bei „Unsichtbar“ verrät euch kein Schuss. Sammelt ein violettes Auge ein, um eine Echo-Ladung zu erhalten. Drückt **LB**, um 1,4 Sekunden lang die Gegner zu sehen. Nur euer eigener Bildschirm zeigt sie. Ihr könnt eine Anwendung aufheben. Das Auge erscheint 17 Sekunden nach dem Einsammeln erneut.
-- Auf der letzten Waffenstufe im Gun Game wird der Spieler mit der Klinge für eine halbe Sekunde sichtbar, auch bei „Unsichtbar“. Der Abstand wird jedes Mal neu zwischen drei und sieben Sekunden gewählt. Bei „ENTTARNT“ können euch die anderen sehen, sofern ihr nicht in Deckung seid.
-- Impact Frames heben Treffer für die beiden Beteiligten mit einem kurzen Standbild hervor. Sie sind standardmäßig eingeschaltet. Mit **RB** in der Pause oder in den Einstellungen schaltet ihr sie um.
-- Mit **Y** wechselt ihr in der Pause das Projektiltempo zwischen 50 und 150 Prozent. Die farbigen Spuren verraten die Schussrichtung. Der Diskus prallt bis zu dreimal ab. Pfeile und Granaten haben eine gebogene Flugbahn.
-- Ein grüner Blitz erhöht das Lauftempo, gelbe Pfeile die Feuerrate. Beides gilt acht Sekunden. Ein blauer Schild blockiert einen Treffer innerhalb von 14 Sekunden. Power-ups erscheinen nach 17 Sekunden erneut.
-- Beim Wiedereinstieg sucht das Spiel einen möglichst geschützten Standort. Der Schutz dauert drei Sekunden und endet mit dem ersten eigenen Angriff. Die Siegerehrung sperrt alle Aktionen drei Sekunden lang. Musik und Kampfeffekte pausieren. Nur der Siegerton spielt einmal.
+In the pause menu, **Y** cycles projectile speed from 50% to 150%. The Saw fires every 0.52 seconds with RT held and returns after 14 metres or on hitting a wall. It can hit on either leg. The Prism splits into five shards, the Discus bounces three times, and Pinball accelerates with each of up to six bounces.
 
-## Killcam und Rundenrückblick
+Press **RB** in Settings or while paused to toggle Impact Frames. The first shot in a burst kicks the camera and weapon. A hit briefly freezes the attacker's and target's views in contrasting colours. Compatible controllers give short vibration feedback.
 
-Nach einem Treffer seht ihr während des Wiedereinstiegs die letzten Momente aus Sicht des Schützen. Die Killcam zeigt alle aktiven Spieler unabhängig von der Sichtregel. Wände bleiben Deckung. Die anderen spielen währenddessen weiter.
+## Arenas
 
-Auf der Siegestafel folgt auf den entscheidenden Treffer ein zehnsekündiger Rundflug. Die farbigen Spuren zeigen eure Wege in zeitlicher Reihenfolge. Portalsprünge und Wiedereinstiege unterbrechen die Spur. **X** wiederholt beides. **A** bestätigt die aktuelle Auswahl, **B** kehrt zur Lobby zurück. Die ersten drei Sekunden sind gesperrt.
+The 13 maps share two 52 × 52 layouts. The eleven extra themes each have their own landmarks, weapon variants, music and firing sound. Every layout has two tunnels, raised routes and four moving platforms. Jump diagonally toward a wall and keep moving along it to wall-run. Jump again to push off.
 
-Die Aufnahme bleibt im Arbeitsspeicher des aktuellen Tabs. Das Spiel speichert Positionen und kurze Ausschnitte der Spielsimulation. Mit der nächsten Runde oder der Rückkehr zur Lobby wird die Aufnahme verworfen. Ein Update mitten in der Runde kann nur Wege seit Beginn der Aufzeichnung zeigen.
+- **Neon City** has six gold launch pads. Press **A** in a ring to reach the rooftops. Dust Valley, Coast 1944, Rainbow, Enchanted Forest, Volcanic Fortress and Galaxy share these routes.
+- **Cyberdocks** has paired portals. Press **X** in a ring to travel to its matching colour. The portal cools down for three seconds. Toy Box, Cow Level, Superheroes, Cherry Blossom Valley and Space Snacks share these routes.
 
-## Lokal entwickeln
+Shots and collisions can send balls, tables, chairs and parasols flying. Toggle alien tractor beams with **LT** and dinosaur shock waves with **RT** in Settings or while paused. Both scenarios can run together.
 
-Node.js 22.12 oder neuer und npm verwenden.
+## Recaps
+
+The letterboxed killcam shows the shooter's perspective during respawn, with active players revealed and cover intact. Other players keep playing.
+
+Results lock for three seconds. After the winning hit, a ten-second camera orbit replays the routes. The most recent segment covers earlier ones at crossings. Respawns and portals break the trails. **X** replays the recap, **A** confirms and **B** returns to the lobby.
+
+The current tab keeps route samples and short simulation snapshots in memory. Starting a new match or returning to the lobby clears them.
+
+## Development
+
+Use Node.js 22.12 or newer and npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Der Server läuft standardmäßig auf Port 3000. `npm run build` aktualisiert die Dateien in `dist/` und erstellt zusätzlich eine offline spielbare `Ghostshot.html`. Mit `npm start` wird ein bestehender Build gestartet.
+Open [localhost:3000](http://localhost:3000/). Run `npm run build` to publish a new build to `dist/` and create an offline `Ghostshot.html` with embedded audio and fonts. Use `npm start` to serve an existing build.
 
-Die geöffnete Web-App prüft alle 4,5 Sekunden die Datei `release.json`. Ein neuer Build ersetzt die Spielmodule und das Stylesheet im laufenden Tab. Die Sitzung mit Spielern, Positionen, Eingaben und Punkten bleibt in `boot.js`. Änderungen am Startcode selbst erfordern ein erneutes Öffnen. Eine manuelle Seitenaktualisierung beendet die lokale Sitzung. Die Offline-Datei enthält Musik und Effekte und bezieht keine Updates.
+The web version checks `release.json` every 4.5 seconds. The host in `boot.js` retains players, input, positions and scores as it swaps modules and styles. Changes to the host itself require reopening the page. A manual reload ends the local session. The standalone HTML never checks for updates.
 
-`npm test` erstellt einen unabhängigen Test-Build in `staging/` und startet Playwright auf Port 3100. Bei fehlendem System-Chromium einmal `npx playwright install chromium` ausführen. Die Gamepad-Tests simulieren Xbox-Controller über die Browser-API. Die Tests veröffentlichen keine neuen Builds.
+Run `npm test` to build into `staging/` and run Playwright on port 3100. Install Chromium with `npx playwright install chromium` if needed. The tests simulate Xbox controllers through the browser API and leave the live build alone.
 
-## Entwicklung und Assets
+## Assets
 
-Die 3D-Darstellung nutzt Three.js. Stadt, Figuren, Waffen und Pixelgrafik entstehen aus den Modulen in `src/`. Die Musik „Nightshift“ und die sieben Effekte wurden für Ghostshot erzeugt. Die Schriftarten Press Start 2P und Space Grotesk werden über Fontsource lokal eingebunden.
+Three.js renders the arenas. The modules in `src/` generate scenery, player art and weapon models. Nightshift, the eleven theme tracks and the sound effects were created for Ghostshot. Fontsource supplies local copies of Press Start 2P and Space Grotesk.

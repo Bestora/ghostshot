@@ -1,3 +1,4 @@
+import { word as translateSign } from './language.js'
 import { rooftops, storefront, paintLanes } from './landmarks.js'
 import { walls, platforms, tunnels, halfSize } from './world.js'
 import { skyline } from './sky.js'
@@ -79,7 +80,7 @@ export function city(T, scene, docks) {
     ctx.fillStyle = hue
     ctx.textAlign = 'center'
     ctx.font = 'bold 22px "Press Start 2P",monospace'
-    ctx.fillText(word, 80, 31, 144)
+    ctx.fillText(translateSign(word), 80, 31, 144)
     ctx.fillRect(2, 2, 156, 2)
     ctx.fillRect(2, 36, 156, 2)
     const panel = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: texture(canv) }))

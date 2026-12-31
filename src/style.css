@@ -836,3 +836,28 @@ button:disabled:hover {
   height: calc(100% + 4px);
   pointer-events: none;
 }
+#impactHint,
+.impact-warning {
+  color: #ffda7c;
+  text-shadow: 1px 2px #100925;
+  font: 700 clamp(10px, min(1.6vw, 1.8vh), 15px) 'Space Grotesk', sans-serif;
+}
+#impactHint {
+  margin: -1.7vh auto 1.6vh;
+  text-wrap: balance;
+  width: fit-content;
+  max-width: 90%;
+  padding: 1px 8px;
+  background: #100925e6;
+  border-radius: 4px;
+}
+.impact-warning {
+  font-size: 13px;
+  margin: -3px 0 12px;
+}
+html[lang='en'] .review .final-shot::after {
+  content: 'REPLAY';
+}
+#language b {
+  background: #64ebca;
+}

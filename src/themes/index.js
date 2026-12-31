@@ -1,3 +1,4 @@
+import { word } from '../language.js'
 import west from './west.js'
 import toys from './toys.js'
 import fort from './fort.js'
@@ -41,7 +42,7 @@ export function district(T, scene, key) {
     c.font = 'bold 31px "Press Start 2P",monospace'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.fillText(text, 128, 35, 226)
+    c.fillText(word(text), 128, 35, 226)
     const tex = new T.CanvasTexture(canvas)
     tex.colorSpace = T.SRGBColorSpace
     tex.magFilter = T.NearestFilter

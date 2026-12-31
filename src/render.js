@@ -1,3 +1,4 @@
+import { tr, word } from './language.js'
 import { hordeModels } from './horde.js'
 import { offer } from './rogue.js'
 import { district } from './themes/index.js'
@@ -9,7 +10,7 @@ import { playback } from './history.js'
 import { flightMeshes } from './flight.js'
 import { scanSprite, drawScan } from './outline.js'
 import { scanActive, visibleTo } from './sim.js'
-import { showImpact } from './impact.js'
+import { showImpact, kick } from './impact.js'
 import { pickupModels, bonuses, available } from './pickups.js'
 import { plateHint, routeLights } from './routes.js'
 import { wildModel, animateWild } from './wildModels.js'
@@ -127,10 +128,11 @@ function perspective(game, s, i, x, y, width, height, reveal) {
   renderer.setScissor(x, h - y - height, width, height)
   renderer.clear()
   camera.aspect = width / height
-  camera.fov = p.zoom ? 35 : 76
+  const punch = game.impact && !reveal && !p.dead ? kick(p, s.time) : 0
+  camera.fov = p.zoom ? 35 + punch * 2 : 76 + punch * 8
   camera.updateProjectionMatrix()
   camera.position.set(p.x, 1.42 + p.y, p.z)
-  camera.rotation.set(p.pitch, -p.yaw, p.roll || 0, 'YXZ')
+  camera.rotation.set(p.pitch, -p.yaw, (p.roll || 0) - 0.036 * punch, 'YXZ')
   const scan = !reveal && scanActive(s, p)
   actors.forEach(({ spirit, guns }, j) => {
     const o = s.players[j]
@@ -169,6 +171,12 @@ function perspective(game, s, i, x, y, width, height, reveal) {
           }
           gun.getObjectByName('shaft').position.z = -0.16 + draw * 0.26
           gun.getObjectByName('tip').position.z = -0.54 + draw * 0.26
+        }
+        if (punch && !arsenal[k].melee) {
+          gun.position.z += 0.069 * punch
+          gun.position.y += 0.033 * punch
+          gun.rotation.x += 0.26 * punch
+          gun.rotation.z -= 0.12 * punch
         }
         gun.scale.setScalar(0.91)
       }
@@ -222,15 +230,17 @@ export function render(s) {
     if (clip) {
       const killer = s.players[clip.index]
       el.style.setProperty('--remaining', (remaining / 1.43) * 100 + '%')
-      el.children[0].textContent = 'KILLCAM · SICHT P' + (killer.id + 1)
+      el.children[0].textContent = tr('KILLCAM · SICHT P', 'KILLCAM · VIEW P') + (killer.id + 1)
       el.children[1].style.opacity = 1
       el.children[2].textContent =
         'P' +
         (p.id + 1) +
         (p.out
-          ? ' · Ausgeschieden'
-          : ' · Wiedereinstieg in ' + remaining.toFixed(1).replace('.', ',') + ' s')
-      el.children[3].textContent = 'WIEDERHOLUNG'
+          ? tr(' · Ausgeschieden', ' · Eliminated')
+          : tr(' · Wiedereinstieg in ', ' · Respawn in ') +
+            remaining.toFixed(1).replace('.', tr(',', '.')) +
+            ' s')
+      el.children[3].textContent = tr('WIEDERHOLUNG', 'REPLAY')
       el.classList.remove('dead')
       return
     }
@@ -242,63 +252,70 @@ export function render(s) {
       (s.horde
         ? 'W' + s.horde.wave + '/5  ' + p.hp + ' HP'
         : s.rogue
-          ? p.lives + ' LEBEN'
+          ? p.lives + tr(' LEBEN', p.lives === 1 ? ' LIFE' : ' LIVES')
           : p.score + '/' + s.goal) +
       '  ' +
-      (themeName(s.theme, p.weapon) ?? arsenal[p.weapon].name).toUpperCase()
+      (themeName(s.theme, p.weapon) ?? word(arsenal[p.weapon].name)).toUpperCase()
     el.children[1].style.opacity = p.cool > 0.1 ? 0.45 : 1
     el.children[2].textContent =
       (p.beamed
-        ? 'TRAKTORSTRAHL  '
+        ? tr('TRAKTORSTRAHL  ', 'TRACTOR BEAM  ')
         : s.time - p.lastStomp < 0.55
-          ? 'STAMPFER  '
+          ? tr('STAMPFER  ', 'STOMP  ')
           : p.wall
             ? 'WALLRUN  '
             : '') +
       bonuses
         .filter((b) => !b.charge && p[b.id] > s.time)
-        .map((b) => b.name + ' ' + (p[b.id] === Infinity ? '' : Math.ceil(p[b.id] - s.time) + 's') + '\n')
+        .map(
+          (b) =>
+            word(b.name) + ' ' + (p[b.id] === Infinity ? '' : Math.ceil(p[b.id] - s.time) + 's') + '\n',
+        )
         .join('') +
-      (p.immune > 0 ? 'SCHUTZ ' + Math.ceil(p.immune) + 's  ' : '') +
+      (p.immune > 0 ? tr('SCHUTZ ', 'PROTECTION ') + Math.ceil(p.immune) + 's  ' : '') +
       (s.visibility === 1 && (p.echoCharge || p.pulse)
         ? (p.pulse
             ? 'SCAN ' + p.pulse.toFixed(1) + 's'
             : 'ECHO ×1 ' + (p.source === 'keys' ? '[Q]' : '[LB]')) + '\n'
         : '') +
       (s.time < p.revealedUntil && s.visibility < 2
-        ? 'ENTTARNT'
+        ? tr('ENTTARNT', 'REVEALED')
         : s.visibility
-          ? ['', 'UNSICHTBAR', 'SICHTBAR', 'DAUER-ECHO'][s.visibility]
+          ? word(['', 'Unsichtbar', 'Sichtbar', 'Dauer-Echo'][s.visibility]).toUpperCase()
           : p.pulse > 5.6
             ? 'SCAN ' + (p.pulse - 5.6).toFixed(1) + 's'
             : p.pulse
               ? 'ECHO IN ' + Math.ceil(p.pulse) + 's'
               : 'ECHO ' + (p.source === 'keys' ? '[Q]' : '[LB]'))
     el.children[3].textContent = p.draw
-      ? 'BOGEN ' + Math.round(p.draw * 100) + ' %'
+      ? tr('BOGEN ', 'BOW ') + Math.round(p.draw * 100) + ' %'
       : p.dead
-        ? 'P' + (p.killer + 1) + ' trifft dich'
+        ? 'P' + (p.killer + 1) + tr(' trifft dich', ' hit you')
         : s.time - p.hit < 0.9
           ? s.gunGame
-            ? (themeName(s.theme, p.weapon) ?? arsenal[p.weapon].name).toUpperCase()
-            : ' +1 TREFFER'
+            ? (themeName(s.theme, p.weapon) ?? word(arsenal[p.weapon].name)).toUpperCase()
+            : tr(' +1 TREFFER', ' +1 HIT')
           : s.time - p.got < 1.1
-            ? p.pickup
-            : plateHint(s, p)
+            ? word(p.pickup)
+            : word(plateHint(s, p))
     if (s.horde) {
       const o = s.horde
       el.children[2].textContent =
-        (o.breakTime ? 'NÄCHSTE WELLE ' + Math.ceil(o.breakTime) + 's' : 'ZOMBIES ' + o.remaining) +
+        (o.breakTime
+          ? tr('NÄCHSTE WELLE ', 'NEXT WAVE ') + Math.ceil(o.breakTime) + 's'
+          : 'ZOMBIES ' + o.remaining) +
         ' · ' +
         p.score +
         ' KILLS'
-      if (p.down) el.children[3].textContent = 'HILFE · ' + Math.floor(p.revive * 100) + ' %'
-      else if (s.players.some((q) => q.down)) el.children[3].textContent = 'ZUM TEAM · RETTEN'
+      if (p.down)
+        el.children[3].textContent = tr('HILFE · ', 'REVIVING · ') + Math.floor(p.revive * 100) + ' %'
+      else if (s.players.some((q) => q.down))
+        el.children[3].textContent = tr('ZUM TEAM · RETTEN', 'REVIVE TEAMMATE')
     }
     if (s.rogue) {
       if (p.options)
         el.children[2].textContent = 'UPGRADE ' + Math.ceil(p.selectUntil - s.time) + 's\n' + offer(p)
-      if (p.out) el.children[3].textContent = 'AUSGESCHIEDEN'
+      if (p.out) el.children[3].textContent = tr('AUSGESCHIEDEN', 'ELIMINATED')
     }
     el.classList.toggle('dead', !!p.dead || !!p.down)
     showImpact(el, p, s, renderer.domElement, x, y, width, height, p.struck ? '#ff526e' : color(p.id))

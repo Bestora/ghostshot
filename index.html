@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -14,9 +14,9 @@
       <header>
         <button id="devices"></button>
         <div id="tools">
-          <button id="audio" aria-label="Ton"></button>
-          <button id="settings" title="Einstellungen" aria-label="Einstellungen"></button>
-          <button id="screen" title="Vollbild" aria-label="Vollbild"></button>
+          <button id="audio" aria-label="Mute"></button>
+          <button id="settings" title="Settings" aria-label="Settings"></button>
+          <button id="screen" title="Fullscreen" aria-label="Fullscreen"></button>
         </div>
       </header>
       <div class="center">
@@ -24,19 +24,19 @@
         <div class="subtitle">SPLITSCREEN ARENA</div>
         <div id="slots"></div>
         <div class="join">
-          <span>Drücke</span> <b class="a">A</b> <span>am Controller zum Beitreten</span>
+          <span>Press</span> <b class="a">A</b> <span>on your controller to join</span>
         </div>
-        <button class="primary" id="start">SPIEL STARTEN</button>
+        <button class="primary" id="start">START GAME</button>
       </div>
       <footer>
-        <button id="rules">Spielregeln</button>
-        <button id="controls">Steuerung</button>
+        <button id="rules">How to play</button>
+        <button id="controls">Controls</button>
       </footer>
     </main>
     <section id="match" hidden>
       <canvas id="world"></canvas>
       <div id="views"></div>
-      <button id="pause" aria-label="Pause">Ⅱ</button>
+      <button id="pause" aria-label="Pause game">Ⅱ</button>
     </section>
     <div id="shade" hidden>
       <section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></section>

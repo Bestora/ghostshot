@@ -1,3 +1,4 @@
+import { word } from './language.js'
 const perks = [
   ['Tempo', (p) => (p.haste = (p.haste || 0) + 0.1)],
   ['Feuerrate', (p) => (p.tempo = (p.tempo || 0) + 0.13)],
@@ -63,5 +64,5 @@ export function eliminate(s, p, target) {
 }
 export function offer(p) {
   const labels = p.source === 'keys' ? ['1', '2', '3'] : ['←', '↑', '→']
-  return p.options.map((id, i) => labels[i] + ' ' + perks[id][0]).join('   ')
+  return p.options.map((id, i) => labels[i] + ' ' + word(perks[id][0])).join('   ')
 }

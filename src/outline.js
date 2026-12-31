@@ -114,11 +114,17 @@ export function drawScan(canvas, game, viewer, w, h) {
     const half = Math.ceil(ctx.measureText(name).width / 2) + 5
     const lx = Math.round(Math.max(half + 4, Math.min(w - half - 4, x)))
     const above = y - size * 0.48 - text * 0.7
-    let ly = Math.round(above < text + 3 || (off && dy < -Math.abs(dx)) ? y + size * 0.5 + text : above)
-    for (let n = 0; n < labels.length; n++) {
-      if (!labels.some((b) => Math.abs(b.x - lx) < b.half + half && Math.abs(b.y - ly) < text + 7)) break
-      ly += ly < h / 2 ? text + 8 : -text - 8
-    }
+    const below = y + size * 0.5 + text
+    const preferBelow = above < text + 3 || (off && dy < -Math.abs(dx))
+    const offsets = [0, text + 10, (text + 10) * 2]
+    const positions = preferBelow ? [below, above] : [above, below]
+    const candidates = positions.flatMap((origin) =>
+      offsets.map((d) => Math.round(origin + (origin < y ? -d : d))),
+    )
+    const fits = (ly) => ly >= text + 2 && ly <= h - text - 2
+    const free = (ly) =>
+      !labels.some((b) => Math.abs(b.x - lx) < b.half + half + 4 && Math.abs(b.y - ly) < text + 9)
+    const ly = candidates.find((v) => fits(v) && free(v)) ?? candidates.find(fits) ?? Math.round(h / 2)
     labels.push({ x: lx, y: ly, half, color, name })
   })
   for (const { x, y, half, color, name } of labels) {

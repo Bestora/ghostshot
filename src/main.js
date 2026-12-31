@@ -1,3 +1,5 @@
+import { initLanguage, changeLanguage, languageLabel, tr, word } from './language.js'
+import { controlsHelp, rules } from './help.js'
 import { sound, stopRoundAudio } from './audio.js'
 import { beginHistory, recordPaths, recordFilm } from './history.js'
 import { installMovers } from './movers.js'
@@ -30,45 +32,62 @@ export const api = 1
 const $ = (id) => document.getElementById(id)
 const name = (v) =>
   v === 'keys'
-    ? icon('pad') + ' Beitreten'
+    ? icon('pad') + tr(' Beitreten', ' Join')
     : v === 'bot'
-      ? icon('bot') + ' Bot entfernen'
+      ? icon('bot') + tr(' Bot entfernen', ' Remove bot')
       : v === null
-        ? icon('bot') + ' Bot hinzufügen'
+        ? icon('bot') + tr(' Bot hinzufügen', ' Add bot')
         : icon('pad') + ' Controller ' + (v + 1)
 const modes = { gun: 'Gun Game', classic: 'Jeder gegen jeden', rogue: 'Roguelike', horde: 'Zombie-Koop' }
 function lobby(s) {
+  $('audio').title = s.muted ? tr('Ton einschalten', 'Unmute') : tr('Ton ausschalten', 'Mute')
+  $('settings').title = word('Einstellungen')
+  $('screen').title = word('Vollbild')
+  $('pause').title = tr('Spiel pausieren', 'Pause game')
+  for (const id of ['audio', 'settings', 'screen', 'pause']) $(id).setAttribute('aria-label', $(id).title)
   $('lobby').hidden = s.mode !== 'lobby'
   $('match').hidden = s.mode === 'lobby'
-  $('devices').innerHTML = icon('pad') + (s.denied ? 'Controller blockiert' : s.pads.size + ' Controller')
+  $('devices').innerHTML =
+    icon('pad') +
+    (s.denied
+      ? tr('Controller blockiert', 'Controllers blocked')
+      : s.pads.size + tr(' Controller', s.pads.size === 1 ? ' controller' : ' controllers'))
+  $('devices').setAttribute('aria-label', $('devices').textContent + ' · ' + word('Steuerung'))
   $('audio').innerHTML = icon(s.muted ? 'muted' : 'audio')
   $('settings').innerHTML = icon('settings')
   $('screen').innerHTML = icon('screen')
   $('pause').innerHTML = icon('pause')
-  $('start').innerHTML = icon('play') + 'SPIEL STARTEN'
+  $('start').innerHTML = icon('play') + tr('SPIEL STARTEN', 'START GAME')
   if (!$('mode')) $('start').insertAdjacentHTML('afterend', '<button id="mode"></button>')
-  $('mode').innerHTML = '<b>X</b>' + modes[s.nextMode || 'gun']
+  $('mode').innerHTML = '<b>X</b>' + word(modes[s.nextMode || 'gun'])
   if (!$('district')) $('mode').insertAdjacentHTML('afterend', '<button id="district"></button>')
   $('district').innerHTML =
     '<b>Y</b>' +
-    maps[s.arena || 0].name +
+    word(maps[s.arena || 0].name) +
     ' <span class="mapIndex">' +
     ((s.arena || 0) + 1) +
     '/' +
     maps.length +
     '</span>'
-  $('controls').innerHTML = icon('pad') + 'Steuerung'
-  $('rules').innerHTML = icon('book') + 'Spielregeln'
+  if (!$('impactHint'))
+    document.querySelector('.join').insertAdjacentHTML('afterend', '<div id="impactHint"></div>')
+  $('impactHint').textContent = warning() + tr(' · Pause → RB zum Abschalten', ' · Pause → RB to disable')
+  $('impactHint').hidden = !s.impact
+  $('controls').innerHTML = icon('pad') + word('Steuerung')
+  $('rules').innerHTML = icon('book') + word('Spielregeln')
   if (!s.slots.some((v) => typeof v === 'number')) {
     s.lobbyKey = 'start'
-    document.querySelector('.join').innerHTML = 'Zum Beitreten <b class="a">A</b> am Controller drücken'
+    document.querySelector('.join').innerHTML = tr(
+      'Zum Beitreten <b class="a">A</b> am Controller drücken',
+      'Press <b class="a">A</b> on your controller to join',
+    )
   }
   $('slots').innerHTML = s.slots
     .map(
       (source, i) => `<div class="slot ${source === null ? 'empty' : ''}" style="--pc:${palette[i][0]}">
-   <h2>SPIELER ${i + 1}</h2>
-   <button data-id="${i}" class="sprite" aria-label="${source === null ? 'Bot hinzufügen' : 'Aussehen ändern'}"><canvas></canvas></button>
-   <button data-slot="${i}" class="source" title="${source === null ? 'Bot hinzufügen' : source === 'keys' ? 'Controller verbinden' : 'Platz freigeben'}">${name(source)}</button></div>`,
+   <h2>${tr('SPIELER', 'PLAYER')} ${i + 1}</h2>
+   <button data-id="${i}" class="sprite" aria-label="${source === null ? tr('Bot hinzufügen', 'Add bot') : tr('Aussehen ändern', 'Change style')}"><canvas></canvas></button>
+   <button data-slot="${i}" class="source" title="${source === null ? tr('Bot hinzufügen', 'Add bot') : source === 'keys' ? tr('Controller verbinden', 'Connect controller') : tr('Platz freigeben', 'Free slot')}">${name(source)}</button></div>`,
     )
     .join('')
   document.querySelectorAll('.sprite canvas').forEach((el, i) => {
@@ -85,17 +104,25 @@ function menu(s, title, content) {
   if (title) {
     const help =
       title === 'Einstellungen'
-        ? '↕ Auswahl · ↔ Wert · A Bestätigen · B Zurück'
+        ? tr('↕ Auswahl · ↔ Wert · A Bestätigen · B Zurück', '↕ Select · ↔ Adjust · A Confirm · B Back')
         : s.mode === 'end' || s.mode === 'pause'
-          ? '✛ Auswahl · A Bestätigen · B Zurück'
-          : '↕ Scrollen · A / B Schließen'
+          ? tr('✛ Auswahl · A Bestätigen · B Zurück', '✛ Select · A Confirm · B Back')
+          : tr('↕ Scrollen · A / B Schließen', '↕ Scroll · A / B Close')
     $('panel').innerHTML =
-      `<h2 id="heading">${title}</h2><div class="pad-help">${help}</div>${content}<button id="back">${s.mode === 'end' ? 'Zur Lobby' : s.mode === 'pause' ? 'Fortsetzen' : 'Schließen'}</button>`
-    $('panel').querySelector('button').focus({ preventScroll: true })
+      `<h2 id="heading">${word(title)}</h2><div class="pad-help">${help}</div>${content}<button id="back">${s.mode === 'end' ? tr('Zur Lobby', 'Back to lobby') : s.mode === 'pause' ? tr('Fortsetzen', 'Resume') : tr('Schließen', 'Close')}</button>`
+    const first = $('visibility') || $('panel').querySelector('button')
+    first.focus({ preventScroll: true })
     $('panel').scrollTop = 0
   } else focusLobby(s)
 }
+function nextSession(s) {
+  if (s.legacyGerman) {
+    s.legacyGerman = false
+    initLanguage(s)
+  }
+}
 function begin(s) {
+  nextSession(s)
   closeRecap(s)
   if (s.slots.every((x) => x === null || x === 'bot')) s.slots[0] = 'keys'
   start(s)
@@ -111,22 +138,39 @@ function begin(s) {
 }
 const visibility = ['Echo', 'Unsichtbar', 'Sichtbar', 'Dauer-Echo']
 const speeds = [1, 0.75, 0.5, 1.25, 1.5]
+function warning() {
+  return tr(
+    '⚠ Epilepsiewarnung · Starke Lichteffekte und Kamerabewegung',
+    '⚠ Epilepsy warning · Intense lighting and camera motion',
+  )
+}
+const yesNo = (value) => (value ? tr('An', 'On') : tr('Aus', 'Off'))
 function optionText(s, id) {
-  if (id === 'aliens') return '<b>LT</b>Aliens · ' + (s.aliens ? 'An' : 'Aus')
-  if (id === 'dinosaurs') return '<b>RT</b>Dinosaurier · ' + (s.dinosaurs ? 'An' : 'Aus')
-  if (id === 'visibility') return '<b>X</b>Sicht · ' + visibility[s.visibility]
-  if (id === 'speed') return '<b>Y</b>Projektile · ' + Math.round(s.speed * 100) + ' %'
-  return '<b>RB</b>Impact Frames · ' + (s.impact === false ? 'Aus' : 'An')
+  if (id === 'language') return '<b>↔</b>' + languageLabel(s)
+  if (id === 'aliens') return '<b>LT</b>Aliens · ' + yesNo(s.aliens)
+  if (id === 'dinosaurs') return '<b>RT</b>' + tr('Dinosaurier · ', 'Dinosaurs · ') + yesNo(s.dinosaurs)
+  if (id === 'visibility')
+    return '<b>X</b>' + tr('Sicht · ', 'Visibility · ') + word(visibility[s.visibility])
+  if (id === 'speed')
+    return '<b>Y</b>' + tr('Projektile · ', 'Projectiles · ') + Math.round(s.speed * 100) + ' %'
+  return '<b>RB</b>Impact Frames · ' + yesNo(s.impact)
 }
 function optionButton(s, id) {
   return `<button class="option" id="${id}">${optionText(s, id)}</button>`
 }
 function options(s) {
-  return ['visibility', 'speed', 'impact'].map((id) => optionButton(s, id)).join('')
+  return (
+    ['visibility', 'speed', 'impact'].map((id) => optionButton(s, id)).join('') +
+    '<div class="impact-warning">' +
+    warning() +
+    '</div>'
+  )
 }
 function scenarios(s) {
   return (
-    '<div class="scenarios"><strong>Szenarien</strong>' +
+    '<div class="scenarios"><strong>' +
+    tr('Szenarien', 'Scenarios') +
+    '</strong>' +
     optionButton(s, 'aliens') +
     optionButton(s, 'dinosaurs') +
     '</div>'
@@ -142,15 +186,28 @@ function pause(s) {
   document.exitPointerLock?.()
   const missing = s.players.filter((p) => typeof p.source === 'number' && !s.pads.has(p.source))
   const hint = missing.length
-    ? '<p>Controller für ' +
+    ? tr('<p>Controller für ', '<p>Missing controller for ') +
       missing.map((p) => 'P' + (p.id + 1)).join(', ') +
-      ' fehlt. Verbinden und mit A übernehmen.</p>'
+      tr(
+        ' fehlt. Verbinden und mit A übernehmen.</p>',
+        '. Connect another controller and press A to take over.</p>',
+      )
     : ''
-  menu(s, 'Pause', hint + options(s) + scenarios(s) + '<button id="home">Zur Lobby</button>')
+  menu(
+    s,
+    'Pause',
+    hint +
+      options(s) +
+      scenarios(s) +
+      '<button id="home">' +
+      tr('Zur Lobby', 'Back to lobby') +
+      '</button>',
+  )
   focusPanel($(selected) || $('back'))
   if (missing.length) $('panel').scrollTop = 0
 }
 function home(s) {
+  nextSession(s)
   closeRecap(s)
   s.history = s.film = null
   document.exitPointerLock?.()
@@ -160,6 +217,36 @@ function home(s) {
   s.slots = s.slots.map((x) => (typeof x === 'number' && !s.pads.has(x) ? null : x))
   lobby(s)
   menu(s, null)
+}
+function showSettings(s) {
+  menu(
+    s,
+    'Einstellungen',
+    optionButton(s, 'language') +
+      options(s) +
+      '<label>' +
+      tr('Punkte im freien Spiel', 'Free-for-all score limit') +
+      ' <input id="goal" type="number" min="1" max="30" value="' +
+      (s.scoreLimit || 5) +
+      '"></label>' +
+      ['volume', 'effects', 'sensitivity']
+        .map(
+          (k, i) =>
+            '<label>' +
+            tr(['Musik', 'Effekte', 'Empfindlichkeit'], ['Music', 'Effects', 'Sensitivity'])[i] +
+            '<input id="' +
+            k +
+            '" type="range" min="' +
+            (i === 2 ? 0.2 : 0) +
+            '" max="' +
+            (i === 2 ? 2 : 1) +
+            '" step=".01" value="' +
+            s[k] +
+            '"></label>',
+        )
+        .join('') +
+      scenarios(s),
+  )
 }
 function action(s, id, button, delta = 1) {
   if (s.mode === 'end' && performance.now() < s.unlock) return
@@ -194,7 +281,10 @@ function action(s, id, button, delta = 1) {
       menu(
         s,
         'Vollbild',
-        '<p>Der Browser erlaubt Vollbild hier nur per Tastatur oder Mausklick. Schließe diesen Hinweis und klicke oben auf das Vollbildsymbol oder drücke F11.</p>',
+        tr(
+          '<p>Der Browser erlaubt Vollbild hier nur per Tastatur oder Mausklick. Schließe diesen Hinweis und klicke oben auf das Vollbildsymbol oder drücke F11.</p>',
+          '<p>Your browser requires a keypress or mouse click for fullscreen. Close this message and click the fullscreen button above, or press F11.</p>',
+        ),
       )
     if (document.fullscreenElement) document.exitFullscreen().catch(fallback)
     else if (!document.fullscreenEnabled || navigator.userActivation?.isActive === false) fallback()
@@ -221,57 +311,34 @@ function action(s, id, button, delta = 1) {
       for (const p of s.players || []) p.pulse = 0
     } else if (id === 'speed')
       s.speed = speeds[(speeds.indexOf(s.speed) + delta + speeds.length) % speeds.length]
-    else s.impact = s.impact === false
+    else {
+      s.impact = s.impact === false
+      $('impactHint').hidden = !s.impact
+    }
     if ($(id)) $(id).innerHTML = optionText(s, id)
   }
-  if (id === 'settings')
-    menu(
-      s,
-      'Einstellungen',
-      options(s) +
-        '<label>Punkte im freien Spiel <input id="goal" type="number" min="1" max="30" value="' +
-        (s.scoreLimit || 5) +
-        '"></label>' +
-        ['volume', 'effects', 'sensitivity']
-          .map(
-            (k, i) =>
-              '<label>' +
-              ['Musik', 'Effekte', 'Empfindlichkeit'][i] +
-              '<input id="' +
-              k +
-              '" type="range" min="' +
-              (i === 2 ? 0.2 : 0) +
-              '" max="' +
-              (i === 2 ? 2 : 1) +
-              '" step=".01" value="' +
-              s[k] +
-              '"></label>',
-          )
-          .join('') +
-        scenarios(s),
-    )
-  if (id === 'rules')
-    menu(
-      s,
-      'Spielregeln',
-      '<p>Schau auf die anderen Bildschirme. Leuchtschilder und Schussspuren verraten, wo die anderen stehen.</p><p><strong>Gun Game</strong> · Steige pro Treffer eine Waffe weiter auf. Ein Treffer mit der Klinge gewinnt die Runde. Wer die Klinge hat, wird alle drei bis sieben Sekunden für eine halbe Sekunde sichtbar. Das gilt auch bei „Unsichtbar“.</p><p><strong>Jeder gegen jeden</strong> · Wechsle frei mit Y. Wer zuerst ' +
-        (s.scoreLimit || 5) +
-        ' Punkte hat, gewinnt.</p><p><strong>Roguelike</strong> · Drei Leben und zufällige Waffen. Wähle mit ← ↑ → pro Abschuss ein Upgrade. Nach sechs Sekunden gilt die Mitte. Wer zuletzt steht, gewinnt.</p><p><strong>Zombie-Koop</strong> · Überlebt fünf Wellen. Y wechselt die Waffe. Bleibt 1,25 Sekunden direkt bei einem gefallenen Mitspieler, um ihn wiederzubeleben.</p><p><strong>Sicht</strong> · Echo zeigt Schützen kurz. LB zeigt dir die Umrisse der Gegner durch Wände. Dabei verrätst du kurz dich selbst. Bei „Unsichtbar“ zeigt dich ein Schuss nicht. Sammle ein violettes Auge ein und drücke LB für ein einmaliges Echo. Nur du siehst ihre Umrisse 1,4 Sekunden lang durch Wände. Sichtbar zeigt alle Geister. Dauer-Echo zeigt allen dauerhaft die Umrisse durch Wände. Pfeile am Bildrand zeigen die Richtung zu Gegnern außerhalb des Blickfelds.</p><p>Grün gibt Turbo, Gelb Schnellfeuer mit doppeltem Projektiltempo und Blau einen Schild. Nach dem Wiedereinstieg schützt dich ein Schild für drei Sekunden oder bis du feuerst.</p>',
-    )
+  if (id === 'settings') showSettings(s)
+  if (id === 'language') {
+    readSettings(s)
+    changeLanguage(s, delta)
+    lobby(s)
+    showSettings(s)
+    focusPanel($('language'))
+    return
+  }
+  if (id === 'rules') menu(s, 'Spielregeln', rules(s.scoreLimit || 5))
   if (id === 'devices' && s.denied) {
     menu(
       s,
       'Controller',
-      '<p>Der Browser sperrt den Gamepad-Zugriff. Öffne Ghostshot direkt in einem eigenen Tab über HTTPS oder als lokale Datei und drücke A.</p>',
+      tr(
+        '<p>Der Browser sperrt den Gamepad-Zugriff. Öffne Ghostshot direkt in einem eigenen Tab über HTTPS oder als lokale Datei und drücke A.</p>',
+        '<p>The browser is blocking controller access. Open Ghostshot in its own tab over HTTPS or as a local file, then press A.</p>',
+      ),
     )
     return
   }
-  if (id === 'controls' || id === 'devices')
-    menu(
-      s,
-      'Steuerung',
-      '<p><strong>Menüs</strong> · Steuerkreuz oder linker Stick navigieren. A wählt aus, B geht zurück. Links und rechts ändern Werte. Mit dem rechten Stick scrollen.</p><p><strong>Lobby</strong> · A beitreten, B verlassen, X Modus, Y oder RB nächste Karte, LB vorherige Karte. Auf „Spiel starten“ ändern links und rechts den Look. Mit A auf einem freien Platz einen Bot hinzufügen oder wieder entfernen. ☰ startet die Runde.</p><p><strong>Xbox</strong> · Linker Stick läuft, rechter zielt. RT feuert, LT zoomt mit der Lanze. Für den Bogen RT halten und zum Schießen loslassen. LB löst ein Echo aus. Menü pausiert.</p><p><strong>Karten</strong> · In Neon City katapultiert dich A von einem goldenen Ring nach oben. In Cyberdocks versetzt dich X zum gleichfarbigen Portal. Sammle bei „Unsichtbar“ violette Augen für LB.</p><p><strong>Wallrun</strong> · Mit A seitlich an eine Wand springen, daran entlanglaufen und mit A abstoßen.</p><p><strong>Pause</strong> · X schaltet die Sicht um, Y ändert das Projektiltempo und RB schaltet Impact Frames um. LT aktiviert UFOs mit Traktorstrahlen, RT die Schockwellen des T-Rex. Beides lässt sich kombinieren.</p><p><strong>Solo</strong> · WASD, Maus oder Pfeiltasten, Klick oder F, Leertaste, Q für Echo, E für Waffenwechsel, P für Pause.</p>',
-    )
+  if (id === 'controls' || id === 'devices') menu(s, 'Steuerung', controlsHelp())
   const data = button?.dataset
   if (data?.slot !== undefined || data?.id !== undefined) {
     const i = Number(data.slot ?? data.id)
@@ -279,7 +346,10 @@ function action(s, id, button, delta = 1) {
       menu(
         s,
         'Beitreten',
-        '<p>Xbox-Controller per Bluetooth oder USB verbinden. Schließe diesen Hinweis und drücke auf jedem Controller einmal A. Mit der Menü-Taste startet ihr.</p><p>Ohne Controller startet das Spiel im Übungsmodus mit Maus und Tastatur.</p>',
+        tr(
+          '<p>Xbox-Controller per Bluetooth oder USB verbinden. Schließe diesen Hinweis und drücke auf jedem Controller einmal A. Mit der Menü-Taste startet ihr.</p><p>Ohne Controller startet das Spiel im Übungsmodus mit Maus und Tastatur.</p>',
+          '<p>Connect Xbox controllers over Bluetooth or USB. Close this message and press A on each controller. Press Menu to start.</p><p>Without controllers, you can practice with a mouse and keyboard.</p>',
+        ),
       )
       return
     }
@@ -486,6 +556,7 @@ function controls(s, p) {
   }
 }
 export function mount(s) {
+  initLanguage(s)
   s.impact ??= true
   if (s.mode === 'end') stopRoundAudio(s)
   s.visibility ??= 0
@@ -537,8 +608,10 @@ export function mount(s) {
     init(s)
     render(s)
   }
-  if (s.panel === 'Einstellungen' && !$('aliens'))
-    $('back').insertAdjacentHTML('beforebegin', scenarios(s))
+  if (s.panel === 'Einstellungen') {
+    readSettings(s)
+    showSettings(s)
+  }
   if (s.mode === 'pause') pause(s)
   if (s.mode === 'end' && s.history) prepareRecap(s)
 }
@@ -547,27 +620,24 @@ function winLock(s) {
   const timer = $('countdown')
   if (!timer) return
   for (const b of $('panel').querySelectorAll('button')) b.disabled = left > 0
-  timer.textContent = left ? 'Weiter in ' + left + ' s' : ''
+  timer.textContent = left ? tr('Weiter in ', 'Continue in ') + left + ' s' : ''
   if (!left) {
     timer.remove()
     $('again').focus()
   }
+}
+function readSettings(s) {
+  for (const k of ['volume', 'sensitivity', 'effects']) s[k] = Number($(k).value)
+  s.scoreLimit = s.goal = Math.max(1, Math.min(30, Math.round(Number($('goal').value))))
+  if (s.music) s.music.volume = s.muted ? 0 : s.volume
 }
 export function frame(s, dt) {
   if (s.mode === 'end') {
     winLock(s)
     drawRecap(s)
   }
-  if (s.panel === 'Einstellungen' && !$('impact')) {
-    // Migrate an already-open settings dialog on a live update.
-    $('speed')?.insertAdjacentHTML('afterend', optionButton(s, 'impact'))
-  }
   poll(s, dt)
-  if (s.panel === 'Einstellungen') {
-    for (const k of ['volume', 'sensitivity', 'effects']) s[k] = Number($(k).value)
-    s.scoreLimit = s.goal = Math.max(1, Math.min(30, Math.round(Number($('goal').value))))
-    if (s.music) s.music.volume = s.muted ? 0 : s.volume
-  }
+  if (s.panel === 'Einstellungen') readSettings(s)
   if (s.mode === 'play') {
     step(
       s,
@@ -585,7 +655,11 @@ export function frame(s, dt) {
       s.fire = false
       menu(
         s,
-        s.horde ? (s.horde.won ? 'Team gewinnt!' : 'Überrannt!') : 'P' + (s.winner + 1) + ' gewinnt!',
+        s.horde
+          ? s.horde.won
+            ? tr('Team gewinnt!', 'Team victory!')
+            : tr('Überrannt!', 'Overrun!')
+          : 'P' + (s.winner + 1) + tr(' gewinnt!', ' wins!'),
         s.players
           .slice()
           .sort((a, b) => b.score - a.score)
@@ -593,14 +667,19 @@ export function frame(s, dt) {
             (p) =>
               '<p style="color:' +
               palette[p.id][0] +
-              '">Spieler ' +
+              '">' +
+              tr('Spieler ', 'Player ') +
               (p.id + 1) +
               ' · ' +
               p.score +
               '</p>',
           )
           .join('') +
-          '<p id="countdown"></p><button id="review">X · Wiederholung</button><button id="again">Revanche</button>',
+          '<p id="countdown"></p><button id="review">X · ' +
+          tr('Wiederholung', 'Replay') +
+          '</button><button id="again">' +
+          tr('Revanche', 'Rematch') +
+          '</button>',
       )
       prepareRecap(s)
       // Start the full lock after drawing the final hit, even on a slow GPU.

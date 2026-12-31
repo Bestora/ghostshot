@@ -1,3 +1,4 @@
+import { tr } from './language.js'
 const $ = (id) => document.getElementById(id)
 export function stopRoundAudio(s) {
   $('toast').hidden = true
@@ -36,7 +37,7 @@ export function sound(s, key) {
         })
         .catch((error) => {
           if (s.mode === 'end' || error.name === 'AbortError') return
-          $('toast').textContent = 'Für Ton einmal ins Fenster klicken'
+          $('toast').textContent = tr('Für Ton einmal ins Fenster klicken', 'Click once to enable audio')
           $('toast').hidden = false
         })
         .finally(() => {

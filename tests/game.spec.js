@@ -134,7 +134,7 @@ test('solo against bot, audio, settings, end and replay', async ({ page }) => {
   await expect(page.locator('#again')).toBeVisible({ timeout: 26000 })
   await expect(page.locator('#again')).toBeDisabled()
   await expect(page.locator('#shade')).toBeVisible()
-  await expect(page.locator('.view canvas:not([hidden])')).toHaveCount(2)
+  await expect(page.locator('.view canvas[data-at]')).toHaveCount(2)
   expect(
     await page.evaluate(() => ({
       musicStopped: state.music.paused,

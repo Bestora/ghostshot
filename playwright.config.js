@@ -6,6 +6,7 @@ export default defineConfig({
   expect: { timeout: 25000 },
   workers: 1,
   use: {
+    locale: 'de-DE',
     baseURL: 'http://127.0.0.1:3100',
     viewport: { width: 720, height: 450 },
     launchOptions: {

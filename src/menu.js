@@ -1,3 +1,4 @@
+import { tr } from './language.js'
 const $ = (id) => document.getElementById(id)
 const wrap = (index, length) => (index + length) % length
 
@@ -70,18 +71,22 @@ function padHint(s) {
   const key = s.lobbyKey || 'start'
   const hint =
     key === 'start'
-      ? '← → Look'
+      ? tr('← → Look', '← → Style')
       : key.startsWith('seat')
         ? s.slots[Number(key.at(-1))] === null
-          ? 'Bot hinzufügen'
+          ? tr('Bot hinzufügen', 'Add bot')
           : s.slots[Number(key.at(-1))] === 'bot'
-            ? 'Bot entfernen'
-            : 'Look ändern'
-        : 'Auswählen'
+            ? tr('Bot entfernen', 'Remove bot')
+            : tr('Look ändern', 'Change style')
+        : tr('Auswählen', 'Select')
   return (
-    '<span>✛ Menü</span><i></i><b class="a">A</b> ' +
-    (key === 'start' ? 'Beitreten / Start' : hint) +
-    '<i></i><b class="b">B</b> Verlassen<i></i>' +
+    '<span>✛ ' +
+    tr('Menü', 'Menu') +
+    '</span><i></i><b class="a">A</b> ' +
+    (key === 'start' ? tr('Beitreten / Start', 'Join / Start') : hint) +
+    '<i></i><b class="b">B</b> ' +
+    tr('Verlassen', 'Leave') +
+    '<i></i>' +
     (key === 'start' ? hint : '☰ Start')
   )
 }
@@ -113,7 +118,7 @@ export function navigatePanel({ x, y }, action) {
   }
   if (x && el.classList.contains('option')) {
     action(el.id, x)
-    focusPanel(el)
+    focusPanel($(el.id) || el)
     return
   }
   const index = controls.indexOf(el)

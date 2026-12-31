@@ -229,6 +229,10 @@ export function step(s, dt, controls, sound) {
     }
     if (!a.fire && !p.draw) continue
     p.cool = (gun.delay * (p.rapid > s.time ? 0.62 : 1)) / (1 + (p.tempo || 0))
+    if (s.impact && s.time - (p.lastFire ?? -1) > 0.4) {
+      p.burstAt = s.time
+      p.burstWeapon = p.weapon
+    }
     p.lastFire = s.time
     p.immune = 0
     sound('shot')
