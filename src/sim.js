@@ -1,3 +1,4 @@
+import { tickGadgets, useGadget } from './secondary.js'
 import { layouts } from './layouts/index.js'
 import { installMovers, moveDecks } from './movers.js'
 import { startDirector, tickDirector } from './scenarios.js'
@@ -55,6 +56,8 @@ export function spawn(i, arena) {
     warpHeld: false,
     roll: 0,
     lock: 0,
+    item: null,
+    secondaryHeld: false,
     ammo: null,
     rounds: 0,
     skateX: undefined,
@@ -86,6 +89,8 @@ export function start(s) {
     moveToStreet(p)
     if (layouts[s.activeArena]) p.yaw = streetYaw(p.x, p.z)
   }
+  s.decoys = []
+  s.shocks = []
   s.traces = []
   s.mode = 'play'
   s.time = 0
@@ -164,6 +169,7 @@ export function respawn(p, players) {
 }
 function bot(s, p, dt) {
   const others = (s.horde?.enemies || s.players).filter((o) => o !== p && !o.dead)
+  if (!s.horde) others.push(...(s.decoys || []).filter((o) => o.id !== p.id))
   const dist = (o) => Math.hypot(o.x - p.x, o.z - p.z)
   const o = others.sort((a, b) => dist(a) - dist(b))[0]
   if (!o) return {}
@@ -191,6 +197,7 @@ function bot(s, p, dt) {
 }
 export function step(s, dt, controls, sound) {
   s.time += dt
+  tickGadgets(s)
   moveDecks(s)
   if (!s.director) startDirector(s)
   tickDirector(s, sound)
@@ -227,6 +234,7 @@ export function step(s, dt, controls, sound) {
     mobility(p, a, s.time, dt, sound)
     parkour(p, a, dt, s.time, sound, events)
     collect(s, p, sound)
+    useGadget(s, p, a, sound)
     p.cool = Math.max(0, p.cool - dt)
     p.immune = Math.max(0, p.immune - dt)
     p.pulse = Math.max(0, p.pulse - dt)
@@ -277,7 +285,7 @@ export function step(s, dt, controls, sound) {
   }
 }
 
-function score(s, p, target, weapon = p.weapon) {
+function score(s, p, target, weapon = p.weapon, secondary = false) {
   if (s.horde) {
     if (--target.hp <= 0) {
       target.dead = true
@@ -299,13 +307,14 @@ function score(s, p, target, weapon = p.weapon) {
   }
   target.dead = 1.6
   target.killer = p.id
-  target.lethalWeapon = weapon
+  target.lethalWeapon = secondary ? p.weapon : weapon
   p.hit = s.time
   if (s.impact) {
     p.impactAt = target.impactAt = s.time
     target.struck = true
     p.struck = false
   }
+  if (secondary && s.gunGame) return
   if (s.rogue) return eliminate(s, p, target)
   if (++p.score >= s.goal) {
     s.winner = p.id

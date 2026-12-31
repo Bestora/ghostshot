@@ -1,3 +1,4 @@
+import { gadgets } from './secondary.js'
 import { lanes } from './lanes.js'
 import { layouts } from './layouts/index.js'
 import { ammoTypes } from './arsenal.js'
@@ -38,6 +39,8 @@ const emblems = [
   ['1001001', '0101010', '0011100', '1111111', '0011100', '0101010', '1001001'],
 ]
 for (const [i, ammo] of ammoTypes.entries()) bonuses.push({ ...ammo, symbol: emblems[i] })
+const gadgetStart = bonuses.length
+for (const item of gadgets) bonuses.push({ ...item, secondary: true })
 export function equipAmmo(p, ammo, time) {
   p.ammo = ammo.id
   p.rounds = ammo.rounds
@@ -46,6 +49,7 @@ export function equipAmmo(p, ammo, time) {
 }
 
 export function available(s, item) {
+  if (bonuses[item.kind].secondary && !s.gadgets) return false
   if (bonuses[item.kind].rounds && !s.specialAmmo) return false
   return item.available <= s.time && (!bonuses[item.kind].charge || s.visibility === 1)
 }
@@ -116,13 +120,10 @@ export function stock(s, free, previous = []) {
         }
     })
     .filter(Boolean)
-  if (s.specialAmmo === undefined) return
-  const old = previous.filter((item) => bonuses[item.kind]?.rounds)
-  if (old.length) {
-    s.pickups.push(...old)
-    return
-  }
-  // Deal two sets over clear streets, away from launch pads, starts and other loot.
+  if (s.specialAmmo === undefined && s.gadgets === undefined) return
+  // Keep the indices, positions and timers of previously deployed items for hot updates and replays.
+  const extras = previous.filter((item) => bonuses[item.kind]?.rounds || bonuses[item.kind]?.secondary)
+  s.pickups.push(...extras)
   const occupied = [
     ...plates(s.activeArena),
     ...lanes[s.activeArena].boosts,
@@ -131,10 +132,16 @@ export function stock(s, free, previous = []) {
     ...s.pickups.map((o) => [o.x, o.z]),
   ]
   const spots = refuges.filter(([x, z]) => occupied.every(([a, b]) => Math.hypot(x - a, z - b) > 2.35))
-  for (let i = 0; i < ammoTypes.length * 2 && spots.length; i++) {
-    const [[x, z]] = spots.splice(Math.floor(Math.random() * spots.length), 1)
-    s.pickups.push({ x, y: 0, z, kind: 4 + (i % ammoTypes.length), available: 0 })
+  function deal(first, count) {
+    for (let i = 0; i < count * 2 && spots.length; i++) {
+      const kind = first + (i % count)
+      if (extras.filter((item) => item.kind === kind).length > (i < count ? 0 : 1)) continue
+      const [[x, z]] = spots.splice(Math.floor(Math.random() * spots.length), 1)
+      s.pickups.push({ x, y: 0, z, kind, available: 0 })
+    }
   }
+  if (s.specialAmmo !== undefined) deal(4, ammoTypes.length)
+  if (s.gadgets !== undefined) deal(gadgetStart, gadgets.length)
 }
 export function collect(s, p, sound) {
   for (const item of s.pickups) {
@@ -147,6 +154,15 @@ export function collect(s, p, sound) {
       continue
     const bonus = bonuses[item.kind]
     if (bonus.charge && p.echoCharge) continue
+    if (bonus.secondary) {
+      if (p.item) continue
+      p.item = bonus.id
+      item.available = s.time + 17
+      p.pickup = bonus.name
+      p.got = s.time
+      sound('join')
+      continue
+    }
     if (bonus.rounds) {
       if (p.ammo === bonus.id && p.rounds === bonus.rounds) continue
       equipAmmo(p, bonus, s.time)
@@ -167,7 +183,7 @@ export function pickupModels(T, scene, items) {
   const geometry = new T.BoxGeometry()
   const transform = new T.Matrix4()
   return items.map(({ kind, x, y, z }) => {
-    const { color, symbol, rounds } = bonuses[kind]
+    const { color, symbol, rounds, secondary } = bonuses[kind]
     const cubes = symbol
       .join('')
       .split('')
@@ -183,6 +199,13 @@ export function pickupModels(T, scene, items) {
           )
       }),
     )
+    if (secondary) {
+      const frame = new T.Mesh(
+        new T.TorusGeometry(0.87, 0.073, 4, 6),
+        new T.MeshBasicMaterial({ color: '#fff083' }),
+      )
+      mesh.add(frame)
+    }
     if (rounds) {
       const caseBody = new T.Mesh(
         new T.BoxGeometry(1.32, 1.3, 0.24),
@@ -200,7 +223,7 @@ export function pickupModels(T, scene, items) {
     mesh.position.set(x, y + 1, z)
     scene.add(mesh)
     const ring = new T.Mesh(
-      new T.RingGeometry(0.69, 0.78, 16),
+      new T.RingGeometry(0.69, 0.78, secondary ? 6 : 16),
       new T.MeshBasicMaterial({ color, side: T.DoubleSide }),
     )
     ring.position.set(x, y + 0.03, z)

@@ -1008,3 +1008,8 @@ html[lang='en'] .review .final-shot::after {
 .view .ammo:not([hidden]) + .abilities {
   margin-bottom: 4em;
 }
+.view .abilities b {
+  display: block;
+  margin-top: 0.4em;
+  font-weight: normal;
+}

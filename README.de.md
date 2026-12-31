@@ -35,6 +35,7 @@ Jeder verbindet seinen Xbox-Controller über USB oder Bluetooth und drückt in d
 | Springen | A | Leertaste |
 | Im Laufen rutschen | B | C |
 | Greifhaken setzen oder lösen | RB | R |
+| Nebenfähigkeit einsetzen | Rechten Stick drücken (RS) | G |
 | Echo | LB | Q |
 | Waffenwechsel im freien Spiel und Zombie-Koop | Y | E |
 | Roguelike-Upgrade | Steuerkreuz ← ↑ → | 1, 2, 3 |
@@ -116,6 +117,14 @@ Auf jeder Karte liegen acht Munitionskisten. Eine neue Kiste ersetzt die bisheri
 | Gummi | 5 | Zwei zusätzliche Abpraller |
 | Zwilling | 4 | Doppelte Salve |
 | Knall | 3 | Fügt eine Explosion hinzu oder vergrößert den Explosionsradius |
+
+## Nebenfähigkeiten
+
+Auf jeder Karte liegen sechs goldene Sechsecke. Einsammeln und **RS** drücken, um die Fähigkeit einmal einzusetzen. Ihr könnt eine davon tragen. Hauptwaffe und Spezialmunition bleiben erhalten. In den Einstellungen oder in der Pause könnt ihr die Nebenfähigkeiten abschalten.
+
+- **Granate** fliegt im Bogen und explodiert beim Aufprall. Ein Abschuss aus dem Nebenplatz bringt euch im Gun Game keine Stufe weiter.
+- **Druckwelle** schleudert Gegner im Umkreis von sieben Metern zurück. Deckung schützt. Im Koop betäubt sie Zombies.
+- **Köder** hinterlässt für fünf Sekunden eine Kopie eurer Figur. Sie täuscht Mitspieler und lockt Zombies an.
 
 ## Sicht, Power-ups und Treffer
 

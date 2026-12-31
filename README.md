@@ -39,6 +39,7 @@ If a controller disconnects, the game pauses. Press **A** on a replacement contr
 | Jump | A | Space |
 | Slide while moving | B | C |
 | Grapple or release | RB | R |
+| Use secondary ability | Click right stick (RS) | G |
 | Echo scan | LB | Q |
 | Cycle weapons in Free-for-all or Zombie co-op | Y | E |
 | Pick a Roguelike upgrade | D-pad ← ↑ → | 1, 2, 3 |
@@ -69,6 +70,14 @@ Eight crates spawn around the arena. A new crate replaces your current ammo. The
 | Rubber | 5 | Adds two bounces |
 | Twin | 4 | Fires a second copy of the volley |
 | Blast | 3 | Adds an explosion or expands an existing blast |
+
+## Secondary abilities
+
+Collect a golden hexagon and press **RS** to use it once. Six spawn around each arena. You can hold one at a time without replacing your weapon or using special ammo. Toggle them in Settings or while paused.
+
+- **Grenade** flies in an arc and explodes on impact. Secondary kills do not advance Gun Game.
+- **Shockwave** throws nearby rivals back within seven metres. Cover blocks it. In co-op it stuns zombies instead.
+- **Decoy** leaves a copy of your character for five seconds to mislead opponents and attract zombies.
 
 ## Visibility, power-ups and impact
 

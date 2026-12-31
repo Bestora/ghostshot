@@ -234,6 +234,7 @@ function bite(s, e, p, sound) {
     p.struck = true
   }
   if (!p.hp) {
+    p.hook = null
     p.down = true
     p.draw = 0
     p.zoom = false
@@ -256,11 +257,12 @@ export function stepHorde(s, dt, sound) {
   }
   if (!paths.has(h)) paths.set(h, streetMap())
   const map = paths.get(h)
-  chase(map, s.players, s.time)
+  chase(map, s.decoys?.length ? s.decoys : s.players, s.time)
   let alive = 0
   for (const e of h.enemies) {
     if (e.dead) continue
     alive++
+    if (e.stunnedUntil > s.time) continue
     const prey = s.players.find((p) => !p.down && close(e, p, e.boss ? 2.08 : 1.3))
     if (prey) bite(s, e, prey, sound)
     else march(e, map, dt, s.time)

@@ -96,7 +96,7 @@ function detonate(s, r, owner, gun, score, sound) {
     const d = Math.hypot(o.x - r.x, o.z - r.z)
     if (o === owner || o.dead || o.immune || Math.hypot(d, centre(o) - r.y) > size) continue
     if (!exposed(r, o)) continue
-    score(s, owner, o, r.weapon)
+    score(s, owner, o, r.weapon, r.secondary)
     if (s.mode === 'end' || (s.gunGame && o.dead)) break
   }
 }
@@ -315,7 +315,7 @@ export function fly(s, dt, score, sound) {
   // Fragments appended during this pass inherit only the unused flight time.
   for (const r of s.shots) {
     const owner = s.players.find((o) => o.id === r.id)
-    if (!owner || (s.gunGame && owner.weapon !== r.weapon)) {
+    if (!owner || (s.gunGame && !r.secondary && owner.weapon !== r.weapon)) {
       r.remaining = 0
       continue
     }

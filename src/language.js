@@ -72,6 +72,8 @@ const english = {
   Hüpffrosch: 'Leapfrog',
   Eistüte: 'Ice Cream',
   Pömpel: 'Plunger',
+  Druckwelle: 'Shockwave',
+  Köder: 'Decoy',
   Gummi: 'Rubber',
   Zwilling: 'Twin',
   Knall: 'Blast',

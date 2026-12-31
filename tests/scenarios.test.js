@@ -111,7 +111,7 @@ test('all maps have 8 usable ammo boxes that retain cooldowns after hot mounting
       expect(available(s, o)).toBe(false)
     }
     stock(s, free, s.pickups)
-    expect(s.pickups.slice(-8)).toEqual(ammo)
+    expect(s.pickups.filter((o) => bonuses[o.kind].rounds)).toEqual(ammo)
     s.time = 18
     expect(ammo.every((o) => available(s, o))).toBe(true)
     s.specialAmmo = false

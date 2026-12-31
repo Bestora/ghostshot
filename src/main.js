@@ -152,6 +152,8 @@ function optionText(s, id) {
   if (id === 'language') return '<b>↔</b>' + languageLabel(s)
   if (id === 'shuffle')
     return '<b>↔</b>' + 'Gun Game · ' + (s.shuffle ? tr('Zufall', 'Shuffle') : tr('Klassisch', 'Classic'))
+  if (id === 'gadgets')
+    return '<b>↔</b>' + tr('Nebenfähigkeiten · ', 'Secondary abilities · ') + yesNo(s.gadgets)
   if (id === 'specialAmmo')
     return '<b>↔</b>' + tr('Spezialmunition · ', 'Special ammo · ') + yesNo(s.specialAmmo)
   if (id === 'eventList')
@@ -217,7 +219,7 @@ function options(s) {
   )
 }
 function scenarios(s) {
-  const keys = [...(s.mode === 'lobby' ? ['shuffle'] : []), 'specialAmmo', 'eventList']
+  const keys = [...(s.mode === 'lobby' ? ['shuffle'] : []), 'specialAmmo', 'gadgets', 'eventList']
   if (s.eventsOpen) {
     keys.push('allEvents')
     const ids = enabledEvents(s)
@@ -240,13 +242,14 @@ function changeParty(s, id, delta) {
       choices[(choices.indexOf(s.requested ?? null) + delta + choices.length) % choices.length]
   } else {
     s[id] = !s[id]
+    if (id === 'gadgets' && !s.gadgets) for (const p of s.players || []) p.item = null
     if (id === 'specialAmmo' && !s.specialAmmo)
       for (const p of s.players || []) {
         p.ammo = null
         p.rounds = 0
       }
   }
-  if (id !== 'eventList' && id !== 'shuffle') replan(s)
+  if (!['eventList', 'shuffle', 'gadgets'].includes(id)) replan(s)
   const controls = document.querySelector('.scenarios')
   if (controls) {
     controls.outerHTML = scenarios(s)
@@ -378,7 +381,7 @@ function action(s, id, button, delta = 1) {
   }
   if (
     eventIds.includes(id) ||
-    ['eventList', 'allEvents', 'shuffle', 'specialAmmo', 'requested', 'pace'].includes(id)
+    ['eventList', 'allEvents', 'shuffle', 'specialAmmo', 'gadgets', 'requested', 'pace'].includes(id)
   )
     return changeParty(s, id, delta)
   if (id === 'visibility' || id === 'speed' || id === 'impact') {
@@ -571,6 +574,7 @@ function poll(s, dt) {
     // Holding A to confirm a menu must never also jump in the first gameplay frame.
     state.blockFire = buttons[7] && (scope !== 'play' || old?.blockFire)
     state.blockWarp = buttons[2] && (scope !== 'play' || old?.blockWarp)
+    state.blockSecondary = buttons[11] && (scope !== 'play' || old?.blockSecondary)
     state.blockSlide = buttons[1] && (scope !== 'play' || old?.blockSlide)
     state.blockHook = buttons[5] && (scope !== 'play' || old?.blockHook)
     state.blockJump = buttons[0] && (scope !== 'play' || old?.blockJump)
@@ -610,6 +614,7 @@ function controls(s, p) {
       warp: k('KeyX'),
       slide: k('KeyC'),
       hook: k('KeyR'),
+      secondary: k('KeyG'),
       choice: k('Digit1') ? 1 : k('Digit2') ? 2 : k('Digit3') ? 3 : 0,
       zoom: k('ShiftLeft'),
       switch: k('KeyE'),
@@ -633,6 +638,7 @@ function controls(s, p) {
     echo: pad.buttons[4],
     choice: pad.buttons[14] ? 1 : pad.buttons[12] ? 2 : pad.buttons[15] ? 3 : 0,
     slide: pad.buttons[1] && !pad.blockSlide,
+    secondary: pad.buttons[11] && !pad.blockSecondary,
     hook: pad.buttons[5] && !pad.blockHook,
     warp: pad.buttons[2] && !pad.blockWarp,
   }

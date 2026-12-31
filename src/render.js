@@ -1,3 +1,4 @@
+import { gadgets, gadgetModels } from './secondary.js'
 import { eye, centre } from './mobility.js'
 import { tether } from './cable.js'
 import { tr, word } from './language.js'
@@ -88,6 +89,7 @@ export function init(s) {
     camera,
     actors,
     blast,
+    gadgets: gadgetModels(T, scene, actors, s.players),
     props: propModels(T, scene),
     decks: deckModels(T, scene, s.activeArena),
     events: eventModels(T, scene),
@@ -108,6 +110,7 @@ export function init(s) {
 function sceneFrame(game, s) {
   const { blast } = game.gfx
   game.gfx.events(game, s.time, s === game ? game.director?.current : (s.cue ?? null))
+  game.gfx.gadgets(s)
   game.gfx.decks(s.time)
   game.gfx.skyLife(s.time)
   game.gfx.routes(s.time)
@@ -119,7 +122,7 @@ function sceneFrame(game, s) {
   }
   game.gfx.loot.forEach(({ mesh, ring }, i) => {
     mesh.visible = ring.visible = s.loot
-      ? s.loot[i] && (game.pickups[i].kind !== 3 || game.visibility === 1)
+      ? s.loot[i] && available({ ...game, time: Infinity }, game.pickups[i])
       : available(s, s.pickups[i])
     mesh.rotation.y = s.time * 1.78
     mesh.position.y = game.pickups[i].y + 1.15 + Math.sin(s.time * 3 + i) * 0.15
@@ -254,7 +257,19 @@ export function render(s) {
                 : p.hookReady > s.time
                   ? Math.ceil(p.hookReady - s.time) + 's'
                   : tr('HAKEN', 'HOOK')
-      abilities.textContent = '[' + hookKey + '] ' + status
+      const item = gadgets.find((o) => o.id === p.item)
+      const label = '[' + hookKey + '] ' + status
+      const side = item ? (p.source === 'keys' ? '[G] ' : '[RS] ') + word(item.name).toUpperCase() : ''
+      if (abilities.dataset.label !== label + side) {
+        abilities.dataset.label = label + side
+        abilities.textContent = label
+        if (item) {
+          const row = document.createElement('b')
+          row.style.color = item.color
+          row.textContent = side
+          abilities.append(row)
+        }
+      }
       abilities.classList.toggle('cooling', !p.hook && p.hookReady > s.time)
     }
     const ammo = el.querySelector('.ammo')
