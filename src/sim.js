@@ -106,11 +106,15 @@ function bladePulse(s, p) {
   }
 }
 
+export function scanActive(s, p) {
+  if (s.horde || p.dead) return false
+  return s.visibility === 3 || (s.visibility === 1 && p.pulse > 0) || (!s.visibility && p.pulse > 5.6)
+}
+
 export function visibleTo(s, viewer, other) {
   if (viewer === other || other.dead) return false
-  if (s.horde || s.visibility === 2 || s.time < other.revealedUntil) return true
-  if (s.visibility === 1) return viewer.pulse > 0
-  return !s.visibility && (s.time - other.lastFire < 0.31 || viewer.pulse > 5.6 || other.pulse > 5.6)
+  if (s.horde || s.visibility === 2 || s.time < other.revealedUntil || scanActive(s, viewer)) return true
+  return !s.visibility && (s.time - other.lastFire < 0.31 || other.pulse > 5.6)
 }
 export function respawn(p, players) {
   const foes = players.filter((o) => o !== p && o.dead <= 0)

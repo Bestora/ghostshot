@@ -124,7 +124,7 @@ test('Xbox settings number, sliders, shortcuts, audio and fullscreen fallback', 
       state.effects,
       state.sensitivity,
     ]),
-  ).toEqual([2, 0.75, true, 6, 0.33, 0.5, 1.05])
+  ).toEqual([3, 0.75, true, 6, 0.33, 0.5, 1.05])
   await send(page, 'left', 'A')
   expect(await page.evaluate(() => state.muted)).toBe(true)
   await send(page, 'left', 'A')

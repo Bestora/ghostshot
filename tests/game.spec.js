@@ -198,21 +198,33 @@ test('pause options, strict invisibility and slower rocket', async ({ page }) =>
     Object.assign(target, { x: 0, z: -10, lastFire: -1 })
     Object.assign(viewer, { x: 0, z: 0, yaw: 0, echoCharge: true })
     const { spirit, outline } = state.gfx.actors[0]
+    const [other, scan] = document.querySelectorAll('.scan')
     const result = []
     for (const mode of [1, 0]) {
       state.visibility = mode
       await press(1, 4)
-      result.push([viewer.echoCharge, spirit.visible, outline.visible, outline.material.depthTest])
+      // A solid wall lies between the players. Only the scanning player's
+      // independent 2D layer should contain a hollow outline.
+      const ctx = scan.getContext('2d')
+      const pixels = ctx.getImageData(scan.width / 2 - 35, scan.height / 2 - 20, 70, 60).data
+      const lit = pixels.filter((n, i) => i % 4 === 3 && n > 200).length
+      const edge = outline.edge
+      const center = edge.getContext('2d').getImageData(edge.width / 2, edge.height / 2, 1, 1).data
+      result.push([viewer.echoCharge, spirit.visible, other.hidden, scan.hidden, lit > 100, center[3]])
       viewer.pulse = 0
       await new Promise(requestAnimationFrame)
-      result.push([spirit.visible, outline.visible])
+      result.push([spirit.visible, scan.hidden])
     }
+    state.visibility = 3
+    await new Promise(requestAnimationFrame)
+    result.push([other.hidden, scan.hidden, spirit.visible])
     return result
   })
   expect(views).toEqual([
-    [false, false, true, false],
-    [false, false],
-    [false, false, true, false],
-    [false, false],
+    [false, false, true, false, true, 0],
+    [false, true],
+    [false, false, true, false, true, 0],
+    [false, true],
+    [false, false, false],
   ])
 })

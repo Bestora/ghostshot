@@ -109,7 +109,7 @@ function begin(s) {
       .requestPointerLock?.()
       ?.catch(() => {})
 }
-const visibility = ['Echo', 'Unsichtbar', 'Sichtbar']
+const visibility = ['Echo', 'Unsichtbar', 'Sichtbar', 'Dauer-Echo']
 const speeds = [1, 0.75, 0.5, 1.25, 1.5]
 function optionText(s, id) {
   if (id === 'aliens') return '<b>LT</b>Aliens · ' + (s.aliens ? 'An' : 'Aus')
@@ -256,7 +256,7 @@ function action(s, id, button, delta = 1) {
       'Spielregeln',
       '<p>Schau auf die anderen Bildschirme. Leuchtschilder und Schussspuren verraten, wo die anderen stehen.</p><p><strong>Gun Game</strong> · Steige pro Treffer eine Waffe weiter auf. Ein Treffer mit der Klinge gewinnt die Runde. Wer die Klinge hat, wird alle drei bis sieben Sekunden für eine halbe Sekunde sichtbar. Das gilt auch bei „Unsichtbar“.</p><p><strong>Jeder gegen jeden</strong> · Wechsle frei mit Y. Wer zuerst ' +
         (s.scoreLimit || 5) +
-        ' Punkte hat, gewinnt.</p><p><strong>Roguelike</strong> · Drei Leben und zufällige Waffen. Wähle mit ← ↑ → pro Abschuss ein Upgrade. Nach sechs Sekunden gilt die Mitte. Wer zuletzt steht, gewinnt.</p><p><strong>Zombie-Koop</strong> · Überlebt fünf Wellen. Y wechselt die Waffe. Bleibt 1,25 Sekunden direkt bei einem gefallenen Mitspieler, um ihn wiederzubeleben.</p><p><strong>Sicht</strong> · Echo zeigt Schützen kurz. LB zeigt dir die Umrisse der Gegner durch Wände. Dabei verrätst du kurz dich selbst. Bei „Unsichtbar“ zeigt dich ein Schuss nicht. Sammle ein violettes Auge ein und drücke LB für ein einmaliges Echo. Nur du siehst ihre Umrisse 1,4 Sekunden lang durch Wände. Sichtbar zeigt alle Geister.</p><p>Grün gibt Turbo, Gelb Schnellfeuer mit doppeltem Projektiltempo und Blau einen Schild. Nach dem Wiedereinstieg schützt dich ein Schild für drei Sekunden oder bis du feuerst.</p>',
+        ' Punkte hat, gewinnt.</p><p><strong>Roguelike</strong> · Drei Leben und zufällige Waffen. Wähle mit ← ↑ → pro Abschuss ein Upgrade. Nach sechs Sekunden gilt die Mitte. Wer zuletzt steht, gewinnt.</p><p><strong>Zombie-Koop</strong> · Überlebt fünf Wellen. Y wechselt die Waffe. Bleibt 1,25 Sekunden direkt bei einem gefallenen Mitspieler, um ihn wiederzubeleben.</p><p><strong>Sicht</strong> · Echo zeigt Schützen kurz. LB zeigt dir die Umrisse der Gegner durch Wände. Dabei verrätst du kurz dich selbst. Bei „Unsichtbar“ zeigt dich ein Schuss nicht. Sammle ein violettes Auge ein und drücke LB für ein einmaliges Echo. Nur du siehst ihre Umrisse 1,4 Sekunden lang durch Wände. Sichtbar zeigt alle Geister. Dauer-Echo zeigt allen dauerhaft die Umrisse durch Wände. Pfeile am Bildrand zeigen die Richtung zu Gegnern außerhalb des Blickfelds.</p><p>Grün gibt Turbo, Gelb Schnellfeuer mit doppeltem Projektiltempo und Blau einen Schild. Nach dem Wiedereinstieg schützt dich ein Schild für drei Sekunden oder bis du feuerst.</p>',
     )
   if (id === 'devices' && s.denied) {
     menu(

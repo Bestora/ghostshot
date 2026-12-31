@@ -7,8 +7,8 @@ import { deckModels } from './movers.js'
 import { propModels } from './props.js'
 import { playback } from './history.js'
 import { flightMeshes } from './flight.js'
-import { scanSprite } from './outline.js'
-import { visibleTo } from './sim.js'
+import { scanSprite, drawScan } from './outline.js'
+import { scanActive, visibleTo } from './sim.js'
 import { showImpact } from './impact.js'
 import { pickupModels, bonuses, available } from './pickups.js'
 import { plateHint, routeLights } from './routes.js'
@@ -65,8 +65,7 @@ export function init(s) {
     const spirit = new T.Sprite(new T.SpriteMaterial({ map, transparent: true }))
     spirit.scale.set(2.45, 2.15, 1)
     scene.add(spirit)
-    const outline = scanSprite(T, canvas, color(p.id))
-    scene.add(outline)
+    const outline = scanSprite(canvas, color(p.id))
     const guns = arsenal.map((_, id) => {
       const gun = (id < 9 ? blaster : wildModel)(T, box, id, color(p.id), palette[p.id][2])
       if (s.theme) customizeWeapon(T, gun, id, s.theme, color(p.id))
@@ -93,7 +92,7 @@ export function init(s) {
   document.querySelector('#views').innerHTML = s.players
     .map(
       (p) =>
-        `<div class="view" style="--pc:${color(p.id)}"><strong></strong><div class="reticle">+</div><small></small><div class="notice"></div><canvas hidden aria-hidden="true"></canvas></div>`,
+        `<div class="view" style="--pc:${color(p.id)}"><strong></strong><div class="reticle">+</div><small></small><div class="notice"></div><canvas hidden aria-hidden="true"></canvas><canvas class="scan" hidden aria-hidden="true"></canvas></div>`,
     )
     .join('')
 }
@@ -132,17 +131,11 @@ function perspective(game, s, i, x, y, width, height, reveal) {
   camera.updateProjectionMatrix()
   camera.position.set(p.x, 1.42 + p.y, p.z)
   camera.rotation.set(p.pitch, -p.yaw, p.roll || 0, 'YXZ')
-  actors.forEach(({ spirit, outline, guns }, j) => {
+  const scan = !reveal && scanActive(s, p)
+  actors.forEach(({ spirit, guns }, j) => {
     const o = s.players[j]
-    outline.visible =
-      !reveal &&
-      !s.horde &&
-      ((s.visibility === 1 && p.pulse > 0) || (!s.visibility && p.pulse > 5.6)) &&
-      i !== j &&
-      !o.dead
-    spirit.visible = !outline.visible && (reveal ? i !== j && !o.dead : visibleTo(s, p, o))
+    spirit.visible = !scan && (reveal ? i !== j && !o.dead : visibleTo(s, p, o))
     spirit.position.set(o.x, o.y + 1, o.z)
-    outline.position.copy(spirit.position)
     guns.forEach((gun, k) => {
       gun.visible = i === j && !p.dead && !p.down && k === p.weapon && !p.zoom
       if (gun.visible) {
@@ -222,6 +215,9 @@ export function render(s) {
     const el = views[i]
     Object.assign(el.style, { left: x + 'px', top: y + 'px', width: width + 'px', height: height + 'px' })
 
+    const scan = el.querySelector('.scan')
+    if (!clip && scanActive(s, p)) drawScan(scan, s, p, width, height)
+    else scan.hidden = true
     el.classList.toggle('killcam', !!clip)
     if (clip) {
       const killer = s.players[clip.index]
@@ -269,11 +265,15 @@ export function render(s) {
             ? 'SCAN ' + p.pulse.toFixed(1) + 's'
             : 'ECHO ×1 ' + (p.source === 'keys' ? '[Q]' : '[LB]')) + '\n'
         : '') +
-      (s.time < p.revealedUntil && s.visibility !== 2
+      (s.time < p.revealedUntil && s.visibility < 2
         ? 'ENTTARNT'
         : s.visibility
-          ? ['', 'UNSICHTBAR', 'SICHTBAR'][s.visibility]
-          : 'ECHO ' + (p.pulse ? Math.ceil(p.pulse) + 's' : p.source === 'keys' ? '[Q]' : '[LB]'))
+          ? ['', 'UNSICHTBAR', 'SICHTBAR', 'DAUER-ECHO'][s.visibility]
+          : p.pulse > 5.6
+            ? 'SCAN ' + (p.pulse - 5.6).toFixed(1) + 's'
+            : p.pulse
+              ? 'ECHO IN ' + Math.ceil(p.pulse) + 's'
+              : 'ECHO ' + (p.source === 'keys' ? '[Q]' : '[LB]'))
     el.children[3].textContent = p.draw
       ? 'BOGEN ' + Math.round(p.draw * 100) + ' %'
       : p.dead

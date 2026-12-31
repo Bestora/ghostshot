@@ -829,3 +829,10 @@ button:disabled:hover {
     font-size: clamp(10px, 2.7vw, 13px);
   }
 }
+.view .scan {
+  position: absolute;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  pointer-events: none;
+}
