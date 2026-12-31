@@ -192,4 +192,27 @@ test('pause options, strict invisibility and slower rocket', async ({ page }) =>
   })
   expect(await page.evaluate(() => state.players[0].pulse)).toBe(0)
   await expect(page.locator('.view').first()).toContainText('UNSICHTBAR')
+  // The last viewport looks through the closed wall at z = -7.
+  const views = await page.evaluate(async () => {
+    const [target, viewer] = state.players
+    Object.assign(target, { x: 0, z: -10, lastFire: -1 })
+    Object.assign(viewer, { x: 0, z: 0, yaw: 0, echoCharge: true })
+    const { spirit, outline } = state.gfx.actors[0]
+    const result = []
+    for (const mode of [1, 0]) {
+      state.visibility = mode
+      await press(1, 4)
+      result.push([viewer.echoCharge, spirit.visible, outline.visible, outline.material.depthTest])
+      viewer.pulse = 0
+      await new Promise(requestAnimationFrame)
+      result.push([spirit.visible, outline.visible])
+    }
+    return result
+  })
+  expect(views).toEqual([
+    [false, false, true, false],
+    [false, false],
+    [false, false, true, false],
+    [false, false],
+  ])
 })

@@ -84,8 +84,8 @@ test('Xbox lobby, bots, joining while focused, shortcuts and help pages', async 
   await send(page, 'B:1', 'stickDown', 'down', 'A', 'right', 'A')
   await focus(page, 'district')
   expect(await page.evaluate(() => [state.nextMode, state.arena, state.slots])).toEqual([
-    'gun',
-    0,
+    'rogue',
+    2,
     [0, null, null, null],
   ])
   await send(page, 'down', 'A')

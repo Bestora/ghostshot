@@ -35,16 +35,16 @@ function saw(r, col, time, bar) {
     const a = Math.cos(theta),
       b = Math.sin(theta)
     // Tilt the disk so its spinning teeth read even when seen from eye level.
-    const tip = 0.59
-    bar(x, y, z, x + a * 0.46, y + b * 0.16, z + b * 0.45, 0.24, 0.085, col)
+    const tip = 0.9
+    bar(x, y, z, x + a * 0.69, y + b * 0.18, z + b * 0.68, 0.34, 0.085, col)
     bar(
-      x + a * 0.38,
-      y + b * 0.135,
-      z + b * 0.37,
-      x + a * tip - b * 0.09,
-      y + b * 0.21,
-      z + b * tip + a * 0.09,
-      0.1,
+      x + a * 0.56,
+      y + b * 0.15,
+      z + b * 0.55,
+      x + a * tip - b * 0.14,
+      y + b * 0.24,
+      z + b * tip + a * 0.14,
+      0.14,
       0.077,
       edge,
     )

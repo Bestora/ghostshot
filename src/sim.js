@@ -1,6 +1,9 @@
 import { installMovers, moveDecks } from './movers.js'
 import { schedule, hazard } from './events.js'
 import { initProps, stepProps } from './props.js'
+import { startRogue, pick, eliminate } from './rogue.js'
+import { startHorde, stepHorde } from './horde.js'
+import { maps } from './themes/index.js'
 import { usePlate } from './routes.js'
 import { shoot, fly } from './flight.js'
 import { stock, collect } from './pickups.js'
@@ -58,12 +61,16 @@ export function start(s) {
   s.impact ??= true
   s.visibility ??= 0
   s.speed ??= 1
-  s.activeArena = s.arena || 0
+  const map = maps[s.arena || 0] || maps[0]
+  s.activeArena = map.base
+  s.theme = map.key
+  s.horde = null
+  s.rogue = s.nextMode === 'rogue'
   configure(s.activeArena)
   s.players = s.slots.flatMap((source, id) =>
     source === null ? [] : [{ ...spawn(id), source, id, score: 0 }],
   )
-  if (s.players.length === 1) {
+  if (s.players.length === 1 && s.nextMode !== 'horde') {
     const id = s.players[0].id === 0 ? 1 : 0
     s.players.push({ ...spawn(id), id, source: 'bot', score: 0 })
   }
@@ -78,7 +85,12 @@ export function start(s) {
   s.blast = null
   s.gunGame = false
   s.shots = []
-  if (s.nextMode !== 'classic') enableGunGame(s)
+  if (s.rogue) startRogue(s)
+  else if (s.nextMode === 'horde') {
+    for (const p of s.players) p.weapon = 2
+    s.goal = 5
+    startHorde(s)
+  } else if (s.nextMode !== 'classic') enableGunGame(s)
   else {
     s.goal = s.scoreLimit || 5
     for (const p of s.players) p.weapon = 0
@@ -96,7 +108,7 @@ function bladePulse(s, p) {
 
 export function visibleTo(s, viewer, other) {
   if (viewer === other || other.dead) return false
-  if (s.visibility === 2 || s.time < other.revealedUntil) return true
+  if (s.horde || s.visibility === 2 || s.time < other.revealedUntil) return true
   if (s.visibility === 1) return viewer.pulse > 0
   return !s.visibility && (s.time - other.lastFire < 0.31 || viewer.pulse > 5.6 || other.pulse > 5.6)
 }
@@ -136,7 +148,7 @@ export function respawn(p, players) {
   })
 }
 function bot(s, p, dt) {
-  const others = s.players.filter((o) => o !== p && !o.dead)
+  const others = (s.horde?.enemies || s.players).filter((o) => o !== p && !o.dead)
   const dist = (o) => Math.hypot(o.x - p.x, o.z - p.z)
   const o = others.sort((a, b) => dist(a) - dist(b))[0]
   if (!o) return {}
@@ -168,8 +180,10 @@ export function step(s, dt, controls, sound) {
   if (s.props) stepProps(s, dt)
   const events = schedule(s)
   fly(s, dt, score, sound)
+  if (s.horde) stepHorde(s, dt, sound)
   if (s.mode === 'end') return
   for (const p of s.players) {
+    if (p.down || p.out) continue
     if (p.dead > 0) {
       p.dead -= dt
       if (p.dead <= 0) respawn(p, s.players)
@@ -177,7 +191,8 @@ export function step(s, dt, controls, sound) {
     }
     bladePulse(s, p)
     const a = p.source === 'bot' ? bot(s, p, dt) : controls(p)
-    if (!s.gunGame && a.switch && !p.switching) {
+    if (s.rogue) pick(s, p, a)
+    if (!s.gunGame && !s.rogue && a.switch && !p.switching) {
       p.draw = 0
       p.weapon = (p.weapon + 1) % arsenal.length
       p.cool = 0.22
@@ -209,14 +224,14 @@ export function step(s, dt, controls, sound) {
       continue
     }
     if (!a.fire && !p.draw) continue
-    p.cool = gun.delay * (p.rapid > s.time ? 0.62 : 1)
+    p.cool = (gun.delay * (p.rapid > s.time ? 0.62 : 1)) / (1 + (p.tempo || 0))
     p.lastFire = s.time
     p.immune = 0
     sound('shot')
     if (gun.melee) {
       let reach = gun.range,
         victim
-      for (const o of s.players) {
+      for (const o of s.horde?.enemies || s.players) {
         if (o === p || o.dead || o.immune) continue
         const x = o.x - p.x,
           z = o.z - p.z,
@@ -239,6 +254,18 @@ export function step(s, dt, controls, sound) {
 }
 
 function score(s, p, target) {
+  if (s.horde) {
+    if (--target.hp <= 0) {
+      target.dead = true
+      p.score++
+      p.hit = s.time
+      if (s.impact) {
+        p.impactAt = s.time
+        p.struck = false
+      }
+    }
+    return
+  }
   if (target.shield > s.time) {
     target.shield = 0
     target.immune = 0.45
@@ -255,6 +282,7 @@ function score(s, p, target) {
     target.struck = true
     p.struck = false
   }
+  if (s.rogue) return eliminate(s, p, target)
   if (++p.score >= s.goal) {
     s.winner = p.id
     s.mode = 'end'

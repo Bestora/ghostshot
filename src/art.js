@@ -1,3 +1,8 @@
+import { idol } from './idols.js'
+const looks = [0, 4, 5, 6, 7, 1, 2, 3]
+export function nextLook(skin, offset = 1) {
+  return looks[(looks.indexOf(skin) + offset + looks.length) % looks.length]
+}
 // Pixel artwork is drawn at its native resolution, then scaled with nearest neighbours.
 function pixels(canvas, w, h) {
   canvas.width = w
@@ -150,6 +155,7 @@ export const palette = [
 
 // Tiny, floating, masked ghosts. Each cosmetic is built on the same base sprite.
 export function ghost(canvas, slot, skin = 0, empty = false) {
+  if (!empty && skin >= 4) return idol(canvas, slot, skin, palette)
   const { c, rect: r } = pixels(canvas, 48, 42)
   let [light, mid, dark, deep, ice] = palette[slot]
   const ink = '#0b0925'

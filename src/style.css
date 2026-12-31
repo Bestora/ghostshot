@@ -813,3 +813,19 @@ button:disabled:hover {
   font: clamp(9px, 2.1cqw, 23px) var(--pixel);
   text-shadow: 1px 2px #8f1132;
 }
+.mapIndex {
+  font-size: 0.8em;
+  color: #c8bdf3;
+  font-variant-numeric: tabular-nums;
+}
+.view small {
+  font-size: clamp(7px, min(1.13vw, 1.58vh), 16px);
+}
+@media (max-width: 700px) {
+  #district,
+  #mode {
+    padding: 5px 7px;
+    gap: 4px;
+    font-size: clamp(10px, 2.7vw, 13px);
+  }
+}

@@ -1,8 +1,13 @@
+import { hordeModels } from './horde.js'
+import { offer } from './rogue.js'
+import { district } from './themes/index.js'
+import { customizeWeapon, themeName } from './themeWeapons.js'
 import { eventModels } from './events.js'
 import { deckModels } from './movers.js'
 import { propModels } from './props.js'
 import { playback } from './history.js'
 import { flightMeshes } from './flight.js'
+import { scanSprite } from './outline.js'
 import { visibleTo } from './sim.js'
 import { showImpact } from './impact.js'
 import { pickupModels, bonuses, available } from './pickups.js'
@@ -45,7 +50,8 @@ export function init(s) {
   const sun = new T.DirectionalLight('#ffeddb', 2)
   sun.position.set(6, 10, 3)
   scene.add(sun)
-  city(T, scene, s.activeArena)
+  if (s.theme) district(T, scene, s.theme)
+  else city(T, scene, s.activeArena)
   const blast = new T.Mesh(
     new T.IcosahedronGeometry(1, 1),
     new T.MeshBasicMaterial({ color: '#ff9c46', transparent: true, opacity: 0.6, wireframe: true }),
@@ -59,12 +65,15 @@ export function init(s) {
     const spirit = new T.Sprite(new T.SpriteMaterial({ map, transparent: true }))
     spirit.scale.set(2.45, 2.15, 1)
     scene.add(spirit)
+    const outline = scanSprite(T, canvas, color(p.id))
+    scene.add(outline)
     const guns = arsenal.map((_, id) => {
       const gun = (id < 9 ? blaster : wildModel)(T, box, id, color(p.id), palette[p.id][2])
+      if (s.theme) customizeWeapon(T, gun, id, s.theme, color(p.id))
       camera.add(gun)
       return gun
     })
-    return { spirit, guns }
+    return { spirit, outline, guns }
   })
   scene.add(camera)
   s.gfx = {
@@ -75,7 +84,8 @@ export function init(s) {
     props: propModels(T, scene),
     decks: deckModels(T, scene, s.activeArena),
     events: eventModels(T, scene),
-    skyLife: skyLife(T, scene, s.activeArena),
+    horde: s.horde ? hordeModels(T, scene) : null,
+    skyLife: s.theme ? () => {} : skyLife(T, scene, s.activeArena),
     routes: routeLights(T, scene, s.activeArena),
     flight: flightMeshes(T, scene),
     loot: pickupModels(T, scene, s.pickups),
@@ -122,12 +132,19 @@ function perspective(game, s, i, x, y, width, height, reveal) {
   camera.updateProjectionMatrix()
   camera.position.set(p.x, 1.42 + p.y, p.z)
   camera.rotation.set(p.pitch, -p.yaw, p.roll || 0, 'YXZ')
-  actors.forEach(({ spirit, guns }, j) => {
+  actors.forEach(({ spirit, outline, guns }, j) => {
     const o = s.players[j]
-    spirit.visible = reveal ? i !== j && !o.dead : visibleTo(s, p, o)
+    outline.visible =
+      !reveal &&
+      !s.horde &&
+      ((s.visibility === 1 && p.pulse > 0) || (!s.visibility && p.pulse > 5.6)) &&
+      i !== j &&
+      !o.dead
+    spirit.visible = !outline.visible && (reveal ? i !== j && !o.dead : visibleTo(s, p, o))
     spirit.position.set(o.x, o.y + 1, o.z)
+    outline.position.copy(spirit.position)
     guns.forEach((gun, k) => {
-      gun.visible = i === j && !p.dead && k === p.weapon && !p.zoom
+      gun.visible = i === j && !p.dead && !p.down && k === p.weapon && !p.zoom
       if (gun.visible) {
         const recoil = Math.max(0, 1 - (s.time - (p.lastFire ?? -1)) / 0.18)
         if (k >= 9) animateWild(gun, k, s.time, recoil)
@@ -177,21 +194,25 @@ export function render(s) {
   const w = innerWidth,
     h = innerHeight
   if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
+  s.gfx.horde?.(s)
   s.gfx.props(s)
   let live = false
   const n = s.players.length
   renderer.setScissorTest(true)
   const views = document.querySelector('#views').children
   s.players.forEach((p, i) => {
-    const wide = (n === 2 && w / h < 1.38) || (n === 3 && i === 2)
+    const wide = n === 1 || (n === 2 && w / h < 1.38) || (n === 3 && i === 2)
     const width = wide ? w : Math.floor(w / 2),
-      height = n === 2 && !wide ? h : Math.floor(h / 2)
+      height = n === 1 || (n === 2 && !wide) ? h : Math.floor(h / 2)
     const x = wide ? 0 : (i % 2) * width,
       y = n === 2 ? (wide ? i * height : 0) : Math.floor(i / 2) * height
 
-    const clip = s.mode === 'play' && p.dead > 0 && p.dead <= 1.43 && s.film?.kills[p.id]
+    const kill = s.mode === 'play' && p.dead > 0 && s.film?.kills[p.id]
+    // Eliminated players in Roguelike have no respawn countdown.
+    const remaining = p.out && kill ? 1.6 - (s.time - kill.hitAt) : p.dead
+    const clip = remaining > 0 && remaining <= 1.43 && kill
     if (clip) {
-      finalShot(s, clip, (1.43 - p.dead) / 1.32, x, y, width, height)
+      finalShot(s, clip, (1.43 - remaining) / 1.32, x, y, width, height)
       live = false
     } else {
       if (!live) sceneFrame(s, s)
@@ -204,11 +225,15 @@ export function render(s) {
     el.classList.toggle('killcam', !!clip)
     if (clip) {
       const killer = s.players[clip.index]
-      el.style.setProperty('--remaining', (p.dead / 1.43) * 100 + '%')
+      el.style.setProperty('--remaining', (remaining / 1.43) * 100 + '%')
       el.children[0].textContent = 'KILLCAM · SICHT P' + (killer.id + 1)
       el.children[1].style.opacity = 1
       el.children[2].textContent =
-        'P' + (p.id + 1) + ' · Wiedereinstieg in ' + p.dead.toFixed(1).replace('.', ',') + ' s'
+        'P' +
+        (p.id + 1) +
+        (p.out
+          ? ' · Ausgeschieden'
+          : ' · Wiedereinstieg in ' + remaining.toFixed(1).replace('.', ',') + ' s')
       el.children[3].textContent = 'WIEDERHOLUNG'
       el.classList.remove('dead')
       return
@@ -218,11 +243,13 @@ export function render(s) {
       (p.id + 1) +
       (p.source === 'bot' ? ' BOT' : '') +
       '  ' +
-      p.score +
-      '/' +
-      s.goal +
+      (s.horde
+        ? 'W' + s.horde.wave + '/5  ' + p.hp + ' HP'
+        : s.rogue
+          ? p.lives + ' LEBEN'
+          : p.score + '/' + s.goal) +
       '  ' +
-      arsenal[p.weapon].name.toUpperCase()
+      (themeName(s.theme, p.weapon) ?? arsenal[p.weapon].name).toUpperCase()
     el.children[1].style.opacity = p.cool > 0.1 ? 0.45 : 1
     el.children[2].textContent =
       (p.beamed
@@ -234,7 +261,7 @@ export function render(s) {
             : '') +
       bonuses
         .filter((b) => !b.charge && p[b.id] > s.time)
-        .map((b) => b.name + ' ' + Math.ceil(p[b.id] - s.time) + 's\n')
+        .map((b) => b.name + ' ' + (p[b.id] === Infinity ? '' : Math.ceil(p[b.id] - s.time) + 's') + '\n')
         .join('') +
       (p.immune > 0 ? 'SCHUTZ ' + Math.ceil(p.immune) + 's  ' : '') +
       (s.visibility === 1 && (p.echoCharge || p.pulse)
@@ -253,12 +280,27 @@ export function render(s) {
         ? 'P' + (p.killer + 1) + ' trifft dich'
         : s.time - p.hit < 0.9
           ? s.gunGame
-            ? arsenal[p.weapon].name.toUpperCase()
+            ? (themeName(s.theme, p.weapon) ?? arsenal[p.weapon].name).toUpperCase()
             : ' +1 TREFFER'
           : s.time - p.got < 1.1
             ? p.pickup
             : plateHint(s, p)
-    el.classList.toggle('dead', !!p.dead)
+    if (s.horde) {
+      const o = s.horde
+      el.children[2].textContent =
+        (o.breakTime ? 'NÄCHSTE WELLE ' + Math.ceil(o.breakTime) + 's' : 'ZOMBIES ' + o.remaining) +
+        ' · ' +
+        p.score +
+        ' KILLS'
+      if (p.down) el.children[3].textContent = 'HILFE · ' + Math.floor(p.revive * 100) + ' %'
+      else if (s.players.some((q) => q.down)) el.children[3].textContent = 'ZUM TEAM · RETTEN'
+    }
+    if (s.rogue) {
+      if (p.options)
+        el.children[2].textContent = 'UPGRADE ' + Math.ceil(p.selectUntil - s.time) + 's\n' + offer(p)
+      if (p.out) el.children[3].textContent = 'AUSGESCHIEDEN'
+    }
+    el.classList.toggle('dead', !!p.dead || !!p.down)
     showImpact(el, p, s, renderer.domElement, x, y, width, height, p.struck ? '#ff526e' : color(p.id))
   })
 }

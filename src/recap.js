@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { walls, platforms, halfSize, districts } from './world.js'
+import { maps } from './themes/index.js'
+import { walls, platforms, halfSize } from './world.js'
 import { palette } from './art.js'
 import { finalShot } from './render.js'
 
@@ -201,7 +202,7 @@ export function drawRecap(s) {
   box.classList.toggle('final-shot', kill)
   $('replayTitle').textContent = kill
     ? 'KILLCAM · P' + (s.winner + 1)
-    : 'RUNDENWEGE · ' + districts[s.activeArena].toUpperCase()
+    : 'RUNDENWEGE · ' + maps[s.arena || 0].name.toUpperCase()
   box.querySelector('.timeline span').textContent = kill ? 'ALLE SICHTBAR' : stamp(matchAt)
   box.querySelector('time').textContent = kill ? 'FINALE' : stamp(s.time)
   box.querySelector('b').style.width = fraction * 100 + '%'

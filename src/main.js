@@ -7,10 +7,11 @@ import { impactDuration } from './impact.js'
 import '@fontsource/press-start-2p/latin.css'
 import '@fontsource/space-grotesk/latin-700.css'
 import './style.css'
-import { logo, ghost, palette } from './art.js'
+import { logo, ghost, palette, nextLook } from './art.js'
 import { enableGunGame, updateStages } from './arsenal.js'
 import { stock } from './pickups.js'
-import { configure, districts } from './world.js'
+import { maps } from './themes/index.js'
+import { configure } from './world.js'
 import { start, step, moveToStreet, free } from './sim.js'
 import { init, render } from './render.js'
 import { skyline } from './sky.js'
@@ -35,6 +36,7 @@ const name = (v) =>
       : v === null
         ? icon('bot') + ' Bot hinzufügen'
         : icon('pad') + ' Controller ' + (v + 1)
+const modes = { gun: 'Gun Game', classic: 'Jeder gegen jeden', rogue: 'Roguelike', horde: 'Zombie-Koop' }
 function lobby(s) {
   $('lobby').hidden = s.mode !== 'lobby'
   $('match').hidden = s.mode === 'lobby'
@@ -45,9 +47,16 @@ function lobby(s) {
   $('pause').innerHTML = icon('pause')
   $('start').innerHTML = icon('play') + 'SPIEL STARTEN'
   if (!$('mode')) $('start').insertAdjacentHTML('afterend', '<button id="mode"></button>')
-  $('mode').innerHTML = '<b>X</b>' + (s.nextMode === 'classic' ? 'Jeder gegen jeden' : 'Gun Game')
+  $('mode').innerHTML = '<b>X</b>' + modes[s.nextMode || 'gun']
   if (!$('district')) $('mode').insertAdjacentHTML('afterend', '<button id="district"></button>')
-  $('district').innerHTML = '<b>Y</b>' + districts[s.arena || 0]
+  $('district').innerHTML =
+    '<b>Y</b>' +
+    maps[s.arena || 0].name +
+    ' <span class="mapIndex">' +
+    ((s.arena || 0) + 1) +
+    '/' +
+    maps.length +
+    '</span>'
   $('controls').innerHTML = icon('pad') + 'Steuerung'
   $('rules').innerHTML = icon('book') + 'Spielregeln'
   if (!s.slots.some((v) => typeof v === 'number')) {
@@ -192,11 +201,12 @@ function action(s, id, button, delta = 1) {
     else document.documentElement.requestFullscreen().catch(fallback)
   }
   if (id === 'mode') {
-    s.nextMode = s.nextMode === 'classic' ? 'gun' : 'classic'
+    const keys = Object.keys(modes)
+    s.nextMode = keys[(keys.indexOf(s.nextMode || 'gun') + delta + keys.length) % keys.length]
     lobby(s)
   }
   if (id === 'district') {
-    s.arena = s.arena ? 0 : 1
+    s.arena = ((s.arena || 0) + delta + maps.length) % maps.length
     lobby(s)
   }
   if (id === 'aliens' || id === 'dinosaurs') {
@@ -246,7 +256,7 @@ function action(s, id, button, delta = 1) {
       'Spielregeln',
       '<p>Schau auf die anderen Bildschirme. Leuchtschilder und Schussspuren verraten, wo die anderen stehen.</p><p><strong>Gun Game</strong> · Steige pro Treffer eine Waffe weiter auf. Ein Treffer mit der Klinge gewinnt die Runde. Wer die Klinge hat, wird alle drei bis sieben Sekunden für eine halbe Sekunde sichtbar. Das gilt auch bei „Unsichtbar“.</p><p><strong>Jeder gegen jeden</strong> · Wechsle frei mit Y. Wer zuerst ' +
         (s.scoreLimit || 5) +
-        ' Punkte hat, gewinnt.</p><p><strong>Sicht</strong> · Echo zeigt Schützen kurz. Mit LB enttarnst du dich und Gegner in deinem Blickfeld. Bei „Unsichtbar“ zeigt dich ein Schuss nicht. Sammle ein violettes Auge ein und drücke LB für ein einmaliges Echo. Nur du siehst Gegner für 1,4 Sekunden. Sichtbar zeigt alle Geister.</p><p>Grün gibt Turbo, Gelb Schnellfeuer und Blau einen Schild. Nach dem Wiedereinstieg schützt dich ein Schild für drei Sekunden oder bis du feuerst.</p>',
+        ' Punkte hat, gewinnt.</p><p><strong>Roguelike</strong> · Drei Leben und zufällige Waffen. Wähle mit ← ↑ → pro Abschuss ein Upgrade. Nach sechs Sekunden gilt die Mitte. Wer zuletzt steht, gewinnt.</p><p><strong>Zombie-Koop</strong> · Überlebt fünf Wellen. Y wechselt die Waffe. Bleibt 1,25 Sekunden direkt bei einem gefallenen Mitspieler, um ihn wiederzubeleben.</p><p><strong>Sicht</strong> · Echo zeigt Schützen kurz. LB zeigt dir die Umrisse der Gegner durch Wände. Dabei verrätst du kurz dich selbst. Bei „Unsichtbar“ zeigt dich ein Schuss nicht. Sammle ein violettes Auge ein und drücke LB für ein einmaliges Echo. Nur du siehst ihre Umrisse 1,4 Sekunden lang durch Wände. Sichtbar zeigt alle Geister.</p><p>Grün gibt Turbo, Gelb Schnellfeuer mit doppeltem Projektiltempo und Blau einen Schild. Nach dem Wiedereinstieg schützt dich ein Schild für drei Sekunden oder bis du feuerst.</p>',
     )
   if (id === 'devices' && s.denied) {
     menu(
@@ -260,7 +270,7 @@ function action(s, id, button, delta = 1) {
     menu(
       s,
       'Steuerung',
-      '<p><strong>Menüs</strong> · Steuerkreuz oder linker Stick navigieren. A wählt aus, B geht zurück. Links und rechts ändern Werte. Mit dem rechten Stick scrollen.</p><p><strong>Lobby</strong> · A beitreten, B verlassen, X Modus, Y Karte. Auf „Spiel starten“ ändern links und rechts den Look. Mit A auf einem freien Platz einen Bot hinzufügen oder wieder entfernen. ☰ startet die Runde.</p><p><strong>Xbox</strong> · Linker Stick läuft, rechter zielt. RT feuert, LT zoomt mit der Lanze. Für den Bogen RT halten und zum Schießen loslassen. LB löst ein Echo aus. Menü pausiert.</p><p><strong>Karten</strong> · In Neon City katapultiert dich A von einem goldenen Ring nach oben. In Cyberdocks versetzt dich X zum gleichfarbigen Portal. Sammle bei „Unsichtbar“ violette Augen für LB.</p><p><strong>Wallrun</strong> · Mit A seitlich an eine Wand springen, daran entlanglaufen und mit A abstoßen.</p><p><strong>Pause</strong> · X schaltet die Sicht um, Y ändert das Projektiltempo und RB schaltet Impact Frames um. LT aktiviert UFOs mit Traktorstrahlen, RT die Schockwellen des T-Rex. Beides lässt sich kombinieren.</p><p><strong>Solo</strong> · WASD, Maus oder Pfeiltasten, Klick oder F, Leertaste, Q für Echo, E für Waffenwechsel, P für Pause.</p>',
+      '<p><strong>Menüs</strong> · Steuerkreuz oder linker Stick navigieren. A wählt aus, B geht zurück. Links und rechts ändern Werte. Mit dem rechten Stick scrollen.</p><p><strong>Lobby</strong> · A beitreten, B verlassen, X Modus, Y oder RB nächste Karte, LB vorherige Karte. Auf „Spiel starten“ ändern links und rechts den Look. Mit A auf einem freien Platz einen Bot hinzufügen oder wieder entfernen. ☰ startet die Runde.</p><p><strong>Xbox</strong> · Linker Stick läuft, rechter zielt. RT feuert, LT zoomt mit der Lanze. Für den Bogen RT halten und zum Schießen loslassen. LB löst ein Echo aus. Menü pausiert.</p><p><strong>Karten</strong> · In Neon City katapultiert dich A von einem goldenen Ring nach oben. In Cyberdocks versetzt dich X zum gleichfarbigen Portal. Sammle bei „Unsichtbar“ violette Augen für LB.</p><p><strong>Wallrun</strong> · Mit A seitlich an eine Wand springen, daran entlanglaufen und mit A abstoßen.</p><p><strong>Pause</strong> · X schaltet die Sicht um, Y ändert das Projektiltempo und RB schaltet Impact Frames um. LT aktiviert UFOs mit Traktorstrahlen, RT die Schockwellen des T-Rex. Beides lässt sich kombinieren.</p><p><strong>Solo</strong> · WASD, Maus oder Pfeiltasten, Klick oder F, Leertaste, Q für Echo, E für Waffenwechsel, P für Pause.</p>',
     )
   const data = button?.dataset
   if (data?.slot !== undefined || data?.id !== undefined) {
@@ -273,7 +283,7 @@ function action(s, id, button, delta = 1) {
       )
       return
     }
-    if (data.id !== undefined && s.slots[i] !== null) s.skins[i] = (s.skins[i] + 1) % 4
+    if (data.id !== undefined && s.slots[i] !== null) s.skins[i] = nextLook(s.skins[i])
     else s.slots[i] = s.slots[i] === null ? 'bot' : null
     lobby(s)
   }
@@ -348,12 +358,13 @@ function lobbyPad(s, id, joined, press, move) {
     lobby(s)
   } else if (press(9)) action(s, 'start')
   else if (press(2)) action(s, 'mode')
-  else if (press(3)) action(s, 'district')
+  else if (press(3) || press(5)) action(s, 'district')
+  else if (press(4)) action(s, 'district', null, -1)
   else if (press(0)) {
     const button = $(s.lobbyKey || 'start')
     action(s, button.id, button)
   } else if (move && navigateLobby(s, joined, move) === 'skin') {
-    s.skins[joined] = (s.skins[joined] + move.x + 4) % 4
+    s.skins[joined] = nextLook(s.skins[joined], move.x)
     lobby(s)
   }
 }
@@ -449,6 +460,7 @@ function controls(s, p) {
       look: k('ArrowUp') - k('ArrowDown'),
       echo: k('KeyQ'),
       warp: k('KeyX'),
+      choice: k('Digit1') ? 1 : k('Digit2') ? 2 : k('Digit3') ? 3 : 0,
       zoom: k('ShiftLeft'),
       switch: k('KeyE'),
       fire: k('KeyF') || s.fire,
@@ -469,6 +481,7 @@ function controls(s, p) {
     fire: pad.buttons[7] && !pad.blockFire,
     jump: pad.buttons[0] && !pad.blockJump,
     echo: pad.buttons[4],
+    choice: pad.buttons[14] ? 1 : pad.buttons[12] ? 2 : pad.buttons[15] ? 3 : 0,
     warp: pad.buttons[2] && !pad.blockWarp,
   }
 }
@@ -572,7 +585,7 @@ export function frame(s, dt) {
       s.fire = false
       menu(
         s,
-        'P' + (s.winner + 1) + ' gewinnt!',
+        s.horde ? (s.horde.won ? 'Team gewinnt!' : 'Überrannt!') : 'P' + (s.winner + 1) + ' gewinnt!',
         s.players
           .slice()
           .sort((a, b) => b.score - a.score)

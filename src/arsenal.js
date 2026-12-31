@@ -11,7 +11,7 @@ export const arsenal = [
   { name: 'Granate', delay: 1.23, range: 35, speed: 15, gravity: 15, blast: 2.95 },
   { name: 'Schwarm', delay: 1.04, range: 32, speed: 14, swarm: true },
   { name: 'Prisma', delay: 0.93, range: 42, speed: 26, prism: true },
-  { name: 'Säge', delay: 1.12, range: 30, speed: 19, saw: true },
+  { name: 'Säge', delay: 0.52, range: 30, speed: 28, saw: true, hitRadius: 1.3 },
   { name: 'Doppelhelix', delay: 0.46, range: 33, speed: 24, helix: true },
   { name: 'Flipper', delay: 0.84, range: 53, speed: 17, bounces: 6, flipper: true },
   { name: 'Komet', delay: 1.38, range: 42, speed: 18, gravity: 12, blast: 3.75, comet: true },

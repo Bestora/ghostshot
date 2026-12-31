@@ -18,8 +18,12 @@ export function sound(s, key) {
   // A held trigger and late audio callbacks must never restart the battle mix over the results.
   if (s.mode === 'end' && key !== 'win') return
   if (s.mode !== 'end') {
-    if (!s.music) {
-      s.music = track('/ghostshot.mp3')
+    const theme = s.mode === 'lobby' ? '' : s.theme || ''
+    if (!s.music || (s.song || '') !== theme) {
+      s.music?.pause()
+      s.pendingMusic = false
+      s.song = theme
+      s.music = track(theme ? '/themes/' + theme + '.mp3' : '/ghostshot.mp3')
       s.music.loop = true
     }
     s.music.volume = s.muted ? 0 : s.volume
@@ -42,11 +46,12 @@ export function sound(s, key) {
   }
   if (s.muted || !key) return
   const clips = (s.clips ??= {})
-  const pool = (clips[key] ??= [])
+  const themed = key === 'shot' && s.theme
+  const pool = (clips[themed ? 'shot-' + s.theme : key] ??= [])
   let effect = pool.find((clip) => clip.paused || clip.ended)
   if (!effect) {
     if (pool.length >= 5) return
-    effect = track('/sfx/' + key + '.mp3')
+    effect = track(themed ? '/themes/' + s.theme + '-shot.mp3' : '/sfx/' + key + '.mp3')
     pool.push(effect)
   }
   effect.loop = false

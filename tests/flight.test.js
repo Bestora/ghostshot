@@ -68,9 +68,11 @@ test('the prism splits exactly once into five shards independent of frame time a
   expect(a.shots[0].x).toBeCloseTo(b.shots[0].x)
 })
 
-test('the saw returns after twelve metres or the first wall, then follows a moving owner', () => {
-  const open = launch(11, 1, { x: -9, z: 20, yaw: Math.PI / 2 })
-  run(open, 32)
+test('the saw returns after fourteen metres or the first wall, then follows a moving owner', () => {
+  const open = launch(11, 1, { x: -9, z: -17, yaw: Math.PI / 2 })
+  run(open, 24)
+  expect(open.shots[0].returning).toBeFalsy()
+  run(open, 2)
   expect(open.shots[0].returning).toBe(true)
   expect(open.shots[0].vx).toBeLessThan(0)
   const wall = launch(11)
@@ -128,5 +130,51 @@ test('all six effects have finite geometry in one shared instance pool', () => {
     expect(mesh.count).toBeGreaterThan(s.traces.length)
     expect(mesh.instanceMatrix.array.every(Number.isFinite)).toBe(true)
     expect(mesh.instanceColor.array.every(Number.isFinite)).toBe(true)
+  }
+})
+
+test('a wide saw hit advances to bow on either leg of flight and cannot bypass cover', () => {
+  for (const returning of [false, true]) {
+    const s = { slots: [0, 1], sensitivity: 1 }
+    start(s)
+    const [p, o] = s.players
+    Object.assign(p, { x: 0, z: 0, yaw: 0, weapon: 11, score: s.stages.indexOf(11) })
+    Object.assign(o, { x: 0, z: -10, immune: 0 })
+    shoot(s, p, 0)
+    if (returning) {
+      run(s, 11)
+      expect(s.shots[0].returning).toBe(true)
+    }
+    Object.assign(o, { x: 1.15, z: -3 })
+    for (let i = 0; i < 10; i++) step(s, 0.02, () => ({}), silent)
+    expect(p.weapon).toBe(6)
+    expect(p.score).toBe(s.stages.indexOf(6))
+    expect(s.shots).toHaveLength(0)
+  }
+  const wall = launch(11)
+  wall.players.push({ id: 1, x: 0, z: -6.9, y: 0 })
+  fly(
+    wall,
+    0.5,
+    () => {
+      throw Error('hit through wall')
+    },
+    silent,
+  )
+  expect(wall.shots).toHaveLength(0)
+})
+
+test('Schnellfeuer doubles flight speed at launch, including curved shots and prism shards', () => {
+  for (const weapon of [0, 4, 6, 8, 10, 11, 12, 14]) {
+    const fast = launch(weapon, 1, { rapid: 0.01 })
+    const normal = launch(weapon)
+    run(fast, 4, 0.02)
+    run(normal, 4, 0.04)
+    expect(fast.shots.length).toBeGreaterThan(0)
+    expect(fast.shots.map(({ x, y, z }) => [x, y, z])).toEqual(
+      normal.shots.map(({ x, y, z }) => [x, y, z]),
+    )
+    shoot(fast, fast.players[0], 0)
+    expect(fast.shots.at(-1).rapid).toBe(false)
   }
 })

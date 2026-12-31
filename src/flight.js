@@ -28,6 +28,7 @@ export function shoot(s, p, draw) {
       weapon: p.weapon,
       id: p.id,
       remaining: gun.range,
+      rapid: p.rapid > s.time,
       bounces: gun.bounces || 0,
       strand: gun.helix ? 2 * i - 1 : 0,
     })
@@ -57,10 +58,10 @@ function reflect(r) {
   r[axis] *= -1
 }
 function collide(s, r, owner, gun) {
-  for (const p of s.players) {
+  for (const p of s.horde?.enemies || s.players) {
     if (p === owner || p.dead || p.immune) continue
     const d = Math.hypot(p.x - r.x, p.z - r.z)
-    if (d > (gun.rocket ? 1 : 0.78) || Math.abs(r.y - (p.y + 1)) > 1.01) continue
+    if (d > (gun.hitRadius ?? (gun.rocket ? 1 : 0.78)) || Math.abs(r.y - (p.y + 1)) > 1.01) continue
     if (d > 0.01 && cast(r, (p.x - r.x) / d, (p.z - r.z) / d, d, (p.y + 1 - r.y) / d, r.y) < d - 0.03)
       continue
     return p
@@ -69,7 +70,7 @@ function collide(s, r, owner, gun) {
 function detonate(s, r, owner, gun, score, sound) {
   s.blast = { x: r.x, y: r.y, z: r.z, life: 0.28, size: gun.blast }
   sound('hit')
-  for (const o of s.players) {
+  for (const o of s.horde?.enemies || s.players) {
     const d = Math.hypot(o.x - r.x, o.z - r.z)
     if (o === owner || o.dead || o.immune || Math.hypot(d, o.y + 1 - r.y) > gun.blast) continue
     if (d > 0 && cast(r, (o.x - r.x) / d, (o.z - r.z) / d, d, (o.y + 1 - r.y) / d, r.y) < d - 0.08)
@@ -84,7 +85,7 @@ function detonate(s, r, owner, gun, score, sound) {
 function seek(s, r, owner, dt) {
   let nearest = 14
   let target
-  for (const p of s.players) {
+  for (const p of s.horde?.enemies || s.players) {
     if (p === owner || p.dead || p.immune) continue
     const x = p.x - r.x,
       z = p.z - r.z,
@@ -138,7 +139,7 @@ function refract(s, r, timeLeft) {
 }
 
 const splitAt = 3.2
-const returnAt = 12
+const returnAt = 14
 
 // A curved or bouncing flight can use several line segments during one frame.
 // Each segment is tested against the world and the players before continuing.
@@ -257,7 +258,7 @@ export function fly(s, dt, score, sound) {
       r.remaining = 0
       continue
     }
-    const time = r.timeLeft ?? dt * s.speed
+    const time = r.timeLeft ?? dt * s.speed * (r.rapid ? 2 : 1)
     r.timeLeft = undefined
     advance(s, r, owner, arsenal[r.weapon], time, score, sound)
     if (s.mode === 'end') return

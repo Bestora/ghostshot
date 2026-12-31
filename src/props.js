@@ -1,4 +1,4 @@
-import { free, platforms } from './world.js'
+import { free, solids } from './world.js'
 
 // Hand-picked stretches of pavement, clear of the stairways, pads and pickups.
 const cafes = [
@@ -43,22 +43,37 @@ const courts = [
 ]
 const radius = 0.33
 const tau = 2 * Math.PI
+const version = 2
+// Height of the centre of mass in each model, horizontal radius and mass.
+const bodies = {
+  ball: [radius, radius, 0.43],
+  chair: [0.5, 0.325, 1],
+  table: [0.48, 0.57, 2.65],
+  umbrella: [2.18, 1.24, 1.32],
+}
 function body(kind, x, z, style, yaw = 0) {
+  const [offset, r, mass] = bodies[kind]
   return {
     kind,
     x,
     z,
     style,
     yaw,
-    homeX: x,
-    homeZ: z,
-    y: kind === 'ball' ? radius : 0,
+    offset,
+    r,
+    mass,
+    y: offset,
     vx: 0,
     vy: 0,
     vz: 0,
     rx: 0,
     rz: 0,
+    tilt: 0,
+    tipSpeed: 0,
+    spin: 0,
+    bearing: 0,
     lock: 0,
+    mounted: false,
   }
 }
 export function initProps(s) {
@@ -67,7 +82,9 @@ export function initProps(s) {
   cafes[map].forEach(([x, z], i) => {
     const a = i % 2 ? 0 : Math.PI / 2
     const style = (i + map) % 3
+    const mount = objects.length
     objects.push(body('table', x, z, style))
+    objects.push({ ...body('umbrella', x, z, style), mount, mounted: true })
     for (const k of [-1, 1]) {
       objects.push(
         body('chair', x + k * Math.sin(a), z + k * Math.cos(a), style, a + (k < 0 ? Math.PI : 0)),
@@ -81,38 +98,44 @@ export function initProps(s) {
       z = ((i * i * 11.87) % 48) - 24
     if (free(x, z)) leaves.push({ x, z, phase: i * 2.39, lift: 0 })
   }
-  s.props = { objects, leaves }
+  s.props = { version, objects, leaves }
 }
 
-function bump(o, dx, dz, shot) {
+function impulse(o, dx, dz, shot, offAxis = 0) {
   const ball = o.kind === 'ball'
-  const speed = ball ? (shot ? 14 : 7.7) : o.kind === 'chair' ? 4 : 1.55
-  const factor = speed / (Math.hypot(dx, dz) || 1)
-  o.vx = dx * factor
-  o.vz = dz * factor
-  o.vy = ball ? (shot ? 6.4 : 3.3) : o.kind === 'chair' ? 1.65 : 0.65
-  o.lock = 0.25
+  const speed = ball ? (shot ? 14 : 7.7) : (shot ? 12 : 7) / Math.sqrt(o.mass)
+  const scale = speed / (Math.hypot(dx, dz) || 1)
+  o.vx = dx * scale
+  o.vz = dz * scale
+  o.vy = ball ? (shot ? 6.4 : 3.3) : speed * 0.24
+  o.lock = 0.21
+  if (ball) return
+  o.mounted = false
+  o.spin = (offAxis + 0.47) * speed
+  if (o.tilt < 0.22) o.bearing = Math.atan2(dx, dz)
+  o.tipSpeed = o.tilt > 1.3 ? -speed * 0.46 : speed * 0.92
 }
-function collide(o, s) {
-  const ball = o.kind === 'ball'
-  const size = ball ? radius : o.kind === 'chair' ? 0.35 : 0.55
-  let touching = false
-  for (const p of s.players) {
-    if (p.dead || p.y > o.y + size || p.y + 1.68 < o.y - size) continue
-    const dx = (ball ? o.x : o.homeX) - p.x,
-      dz = (ball ? o.z : o.homeZ) - p.z
-    if (dx * dx + dz * dz < (size + 0.35) ** 2) {
-      touching = true
-      if (o.touching) continue
-      o.touching = true
-      if (dx === 0 && dz === 0) bump(o, Math.sin(p.yaw || 0), -Math.cos(p.yaw || 0), false)
-      else bump(o, dx, dz, false)
-      return
+
+function touch(o, s) {
+  if (!o.mounted) {
+    let contact = false
+    for (const p of s.players) {
+      if (p.dead || p.y > o.y + o.r || p.y + 1.68 < o.y - o.r) continue
+      const x = o.x - p.x,
+        z = o.z - p.z
+      if (x * x + z * z > (o.r + 0.35) ** 2) continue
+      contact = true
+      if (!o.touching) {
+        const yaw = p.yaw || 0
+        if (x === 0 && z === 0) impulse(o, Math.sin(yaw), -Math.cos(yaw), false)
+        else impulse(o, x, z, false, x * Math.cos(yaw) + z * Math.sin(yaw))
+        o.touching = true
+        return
+      }
     }
+    o.touching = contact
   }
-  o.touching = touching
-  // Traces are appended by the flight simulation. Only test this tick's swept
-  // segments so a lingering trail cannot keep kicking a ball across the map.
+  // Test fresh swept shots, including the parasol pole and its broad canopy.
   for (let i = (s.traces?.length || 0) - 1; i >= 0; i--) {
     const t = s.traces[i]
     if (t.life < t.max) break
@@ -120,73 +143,174 @@ function collide(o, s) {
       dy = t.ty - t.y,
       dz = t.tz - t.z
     const x = o.x - t.x,
-      y = o.y + (ball ? 0 : 0.58) - t.y,
       z = o.z - t.z
-    const f = Math.max(0, Math.min(1, (x * dx + y * dy + z * dz) / (dx * dx + dy * dy + dz * dz || 1)))
-    if ((x - dx * f) ** 2 + (y - dy * f) ** 2 + (z - dz * f) ** 2 < (size + 0.12) ** 2) {
-      bump(o, dx, dz, true)
+    const f = Math.max(0, Math.min(1, (x * dx + z * dz) / (dx * dx + dz * dz || 1)))
+    const y = t.y + dy * f - o.y
+    const d = (x - dx * f) ** 2 + (z - dz * f) ** 2
+    const shield = o.kind === 'umbrella'
+    const height = shield ? 0.48 + Math.sin(o.tilt) * 0.81 : o.kind === 'ball' ? radius : 0.59
+    const pole = shield && o.mounted && y >= -1.37 && y <= 0.2 && d < 0.21 ** 2
+    if (pole || (Math.abs(y) < height + 0.1 && d < (o.r + 0.08) ** 2)) {
+      impulse(o, dx, dz, true, (x * dz - z * dx) / (Math.hypot(dx, dz) || 1))
       return
     }
   }
 }
 
-function roll(o, dt) {
-  const decay = Math.exp(-(o.y > radius ? 0.25 : 1.37) * dt)
+function support(o) {
+  if (o.kind === 'ball') return radius
+  const sin = Math.sin(o.tilt),
+    cos = Math.cos(o.tilt)
+  if (o.kind === 'umbrella') return Math.max(1.33 * cos + 0.036 * sin, 0.25 * cos + 1.28 * sin)
+  return o.offset * cos + o.r * sin
+}
+function width(o) {
+  if (o.kind === 'umbrella') return 1.13 - 0.42 * Math.sin(o.tilt)
+  return o.r + (o.offset - o.r) * Math.sin(o.tilt)
+}
+
+function integrate(o, dt) {
+  const ball = o.kind === 'ball'
+  const grounded = o.y <= support(o) + 0.005
+  const decay = Math.exp(-(grounded ? (ball ? 1.37 : 3.45) : 0.38) * dt)
   o.vx *= decay
   o.vz *= decay
-  if (Math.abs(o.vx) + Math.abs(o.vz) < 0.025) o.vx = o.vz = 0
-  const dx = o.vx * dt,
-    dz = o.vz * dt
-  // Props respond to the map, never the other way around.
-  if (free(o.x + dx, o.z)) {
-    o.x += dx
-    o.rz -= dx / radius
-  } else o.vx *= -0.74
-  if (free(o.x, o.z + dz)) {
-    o.z += dz
-    o.rx += dz / radius
-  } else o.vz *= -0.74
+  if (Math.abs(o.vx) + Math.abs(o.vz) < 0.023) o.vx = o.vz = 0
+  o.x += o.vx * dt
+  o.z += o.vz * dt
+  if (ball) {
+    o.rz -= (o.vx * dt) / radius
+    o.rx += (o.vz * dt) / radius
+  } else {
+    o.yaw += o.spin * dt
+    o.spin *= decay
+    if (Math.abs(o.spin) < 0.02) o.spin = 0
+    // Gravity about the contacting lower edge. Passing the balance point
+    // makes a chair or table fall all the way onto its side.
+    if (o.tilt > 0 && o.tilt < Math.PI / 2 && grounded) {
+      const lever = o.kind === 'umbrella' ? 1.1 : o.offset * Math.sin(o.tilt) - o.r * Math.cos(o.tilt)
+      o.tipSpeed += ((15 * lever) / (o.r * o.r + o.offset * o.offset)) * dt
+    }
+    o.tilt += dt * o.tipSpeed
+    if (o.tilt >= Math.PI / 2 || o.tilt <= 0) {
+      o.tilt = Math.max(0, Math.min(Math.PI / 2, o.tilt))
+      o.tipSpeed = 0
+    }
+  }
   o.vy -= 15 * dt
   o.y += o.vy * dt
-  if (o.y < radius) {
-    o.y = radius
-    o.vy = o.vy < -0.95 ? -o.vy * 0.62 : 0
+  const floor = support(o)
+  if (o.y <= floor) {
+    o.y = floor
+    o.vy = o.vy < -0.95 ? -o.vy * (ball ? 0.62 : 0.18) : 0
   }
-  if (o.y > 1.6)
-    for (const [x, z, w, d, , base] of platforms) {
-      if (
-        !base ||
-        o.y + radius <= base ||
-        Math.abs(x - o.x) > w / 2 + radius ||
-        Math.abs(z - o.z) > d / 2 + radius
-      )
-        continue
-      o.y = base - radius
-      o.vy = -Math.abs(o.vy) * 0.54
+}
+
+function world(o) {
+  const r = width(o)
+  for (const [x, z, w, d, top, base = 0] of solids) {
+    const dx = o.x - x,
+      dz = o.z - z,
+      px = w / 2 + r - Math.abs(dx),
+      pz = d / 2 + r - Math.abs(dz)
+    if (px <= 0 || pz <= 0 || o.y - r > top) continue
+    if (base > 0 && o.y < base) {
+      if (o.y + r > base) {
+        o.y = Math.max(support(o), base - r)
+        o.vy = -Math.abs(o.vy) * 0.38
+      }
+      continue
     }
+    const bounce = o.kind === 'ball' ? 0.74 : 0.31
+    if (px < pz) {
+      const sign = dx < 0 ? -1 : 1
+      o.x += px * sign
+      if (o.vx * sign < 0) o.vx *= -bounce
+    } else {
+      const sign = dz < 0 ? -1 : 1
+      o.z += pz * sign
+      if (o.vz * sign < 0) o.vz *= -bounce
+    }
+  }
+}
+
+// Props exchange momentum only with one another. Gameplay hit tests never
+// see them, so even a fallen parasol cannot trap a player or stop a projectile.
+function separate(a, b) {
+  const x = b.x - a.x,
+    z = b.z - a.z,
+    reach = width(a) + width(b)
+  if (x * x + z * z >= reach * reach || Math.abs(a.y - b.y) > reach) return
+  const d = Math.hypot(x, z),
+    nx = d ? x / d : 1,
+    nz = d ? z / d : 0
+  const invA = 1 / a.mass,
+    invB = 1 / b.mass
+  const gap = (reach - d) / (invA + invB)
+  a.x -= nx * gap * invA
+  a.z -= nz * gap * invA
+  b.x += nx * gap * invB
+  b.z += nz * gap * invB
+  const approach = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz
+  if (approach <= 0) return
+  const j = (1.36 * approach) / (invA + invB)
+  a.vx -= nx * j * invA
+  a.vz -= nz * j * invA
+  b.vx += nx * j * invB
+  b.vz += nz * j * invB
+  for (const o of [a, b]) {
+    if (o.kind === 'ball') continue
+    o.spin += (o === a ? -1 : 1) * j * 0.34
+    if (o.tilt === 0 && j / o.mass > 2.65) {
+      o.bearing = Math.atan2(o.vx, o.vz)
+      o.tipSpeed = (j / o.mass) * 1.25
+    }
+  }
 }
 
 export function stepProps(s, dt) {
-  if (!s.props) initProps(s)
-  for (const o of s.props.objects) {
+  if (s.props?.version !== version) initProps(s)
+  const objects = s.props.objects
+  for (const o of objects) {
     o.lock = Math.max(0, o.lock - dt)
-    if (!o.lock) collide(o, s)
-    if (o.kind === 'ball') {
-      if (o.vx || o.vz || o.vy || o.y > radius) roll(o, dt)
-      continue
+    if (!o.lock) touch(o, s)
+  }
+  const steps = Math.max(1, Math.ceil(dt * 70))
+  for (let n = 0; n < steps; n++) {
+    let moving = false
+    for (const o of objects) {
+      if (o.mounted) {
+        const table = objects[o.mount]
+        if (Math.hypot(table.vx, table.vz) > 0.8 || table.tilt > 0.1) {
+          // A heavy jolt releases the pole. Its top-heavy canopy follows
+          // behind the table, rotating about its own centre of mass.
+          impulse(o, -table.vx, -table.vz, false)
+          o.vx *= 0.55
+          o.vz *= 0.55
+          o.vy = 0.6
+          o.spin *= 0.48
+          o.tipSpeed = 3.02
+        } else {
+          o.x = table.x
+          o.z = table.z
+          continue
+        }
+      }
+      if (!o.vx && !o.vz && !o.vy && !o.tipSpeed && !o.spin && o.y <= support(o)) continue
+      moving = true
+      integrate(o, dt / steps)
+      world(o)
     }
-    // A spring lets the chairs skid and the parasol sway without permanently
-    // displacing the café into the racing line.
-    const decay = Math.exp(-6 * dt)
-    o.vx = (o.vx + (o.homeX - o.x) * 32 * dt) * decay
-    o.vz = (o.vz + (o.homeZ - o.z) * 32 * dt) * decay
-    o.x += o.vx * dt
-    o.z += o.vz * dt
-    o.vy -= 14 * dt
-    o.y = Math.max(0, o.y + o.vy * dt)
-    if (o.y === 0) o.vy = 0
-    o.rx = (o.z - o.homeZ) * 0.64
-    o.rz = (o.homeX - o.x) * 0.64
+    if (!moving) continue
+    for (let i = 0; i < objects.length; i++) {
+      const a = objects[i]
+      if (a.mounted) continue
+      for (let j = 0; j < i; j++) {
+        const b = objects[j]
+        if (b.mounted || Math.abs(a.x - b.x) > 2.6 || Math.abs(a.z - b.z) > 2.6) continue
+        separate(a, b)
+      }
+    }
   }
   for (const l of s.props.leaves) {
     l.lift = Math.max(0, l.lift - dt)
@@ -211,14 +335,17 @@ function furniture(add, o) {
     for (const y of [0.76, 0.93]) add(0, y, 0.24, 0.63, 0.123, 0.08, tint)
     return
   }
-  add(0, 0.05, 0, 0.51, 0.1, 0.51, ink)
-  add(0, 0.42, 0, 0.14, 0.76, 0.14, gold)
-  add(0, 0.76, 0, 1.14, 0.11, 1.14, ink)
-  add(0, 0.83, 0, 1.18, 0.075, 1.18, cream)
-  for (const side of [-1, 1]) {
-    add(side * 0.37, 0.96, 0.16, 0.135, 0.2, 0.135, tint)
-    add(side * 0.37, 1.075, 0.16, 0.15, 0.035, 0.15, cream)
-    add(side * 0.37, 1.15, 0.16, 0.024, 0.15, 0.024, '#ff738b')
+  if (o.kind === 'table') {
+    add(0, 0.05, 0, 0.51, 0.1, 0.51, ink)
+    add(0, 0.42, 0, 0.14, 0.76, 0.14, gold)
+    add(0, 0.76, 0, 1.14, 0.11, 1.14, ink)
+    add(0, 0.83, 0, 1.18, 0.075, 1.18, cream)
+    for (const side of [-1, 1]) {
+      add(side * 0.37, 0.96, 0.16, 0.135, 0.2, 0.135, tint)
+      add(side * 0.37, 1.075, 0.16, 0.15, 0.035, 0.15, cream)
+      add(side * 0.37, 1.15, 0.16, 0.024, 0.15, 0.024, '#ff738b')
+    }
+    return
   }
   add(0, 1.68, 0, 0.07, 1.77, 0.07, cream)
   // Eight striped, stepped panels form a scalloped parasol.
@@ -262,8 +389,12 @@ export function propModels(T, scene) {
     piece = new T.Object3D(),
     m = new T.Matrix4(),
     tint = new T.Color()
+  let centre = 0
+  const axis = new T.Vector3(),
+    spin = new T.Quaternion(),
+    up = new T.Vector3(0, 1, 0)
   function add(x, y, z, w, h, d, c, angle = 0) {
-    piece.position.set(x, y, z)
+    piece.position.set(x, y - centre, z)
     piece.rotation.y = angle
     piece.scale.set(w, h, d)
     piece.updateMatrix()
@@ -272,19 +403,26 @@ export function propModels(T, scene) {
   }
   return (s) => {
     mesh.count = 0
-    if (!s.props) return
+    if (s.props?.version !== version) initProps(s)
     for (const o of s.props.objects) {
       const size = o.kind === 'ball' ? 0.48 : o.kind === 'chair' ? 0.63 : 1.17
       pose.position.set(o.x, 0, o.z)
       pose.rotation.set(0, 0, 0)
       pose.updateMatrix()
-      add(0, 0.012, 0, size, 0.012, size, '#231834')
+      centre = 0
+      if (!o.mounted) add(0, 0.012, 0, size, 0.012, size, '#231834')
       pose.position.y = o.y
-      pose.rotation.set(o.rx, o.yaw, o.rz, 'ZXY')
+      if (o.kind === 'ball') pose.rotation.set(o.rx, o.yaw, o.rz, 'ZXY')
+      else {
+        centre = o.offset
+        axis.set(Math.cos(o.bearing), 0, -Math.sin(o.bearing))
+        pose.quaternion.setFromAxisAngle(axis, o.tilt).multiply(spin.setFromAxisAngle(up, o.yaw))
+      }
       pose.updateMatrix()
       if (o.kind === 'ball') beachBall(add, o)
       else furniture(add, o)
     }
+    centre = 0
     for (const l of s.props.leaves) {
       const a = s.time * 1.9 + l.phase
       const wind = 0.4 * Math.sin(a * 0.51) + l.lift

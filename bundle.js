@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { rolldown } from 'rolldown'
 const dir = process.argv[2] + '/'
 const read = (p) => readFileSync(p, 'utf8')
@@ -43,6 +43,9 @@ for (const [file, data] of [
 if (dir === 'dist/') {
   const paths = [
     'ghostshot.mp3',
+    ...readdirSync(dir + 'themes')
+      .filter((f) => f.endsWith('.mp3'))
+      .map((f) => 'themes/' + f),
     ...['click', 'echo', 'hit', 'join', 'jump', 'shot', 'win'].map((k) => 'sfx/' + k + '.mp3'),
   ]
   const sound = Object.fromEntries(
