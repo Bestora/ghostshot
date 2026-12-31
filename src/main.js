@@ -2,7 +2,10 @@ import '@fontsource/press-start-2p/latin.css'
 import '@fontsource/space-grotesk/latin-700.css'
 import './style.css'
 import {logo,ghost,palette} from './art.js'
-import {start,step} from './sim.js'
+import {enableGunGame} from './arsenal.js'
+import {stock} from './pickups.js'
+import {configure,districts} from './world.js'
+import {start,step,moveToStreet,free} from './sim.js'
 import {init,render} from './render.js'
 import {skyline} from './sky.js'
 import {icon} from './icons.js'
@@ -31,6 +34,10 @@ function lobby(s){
   $('screen').innerHTML=icon('screen')
   $('pause').innerHTML=icon('pause')
   $('start').innerHTML=icon('play')+'SPIEL STARTEN'
+  if(!$('mode'))$('start').insertAdjacentHTML('afterend','<button id="mode"></button>')
+  $('mode').innerHTML='<b>X</b>'+(s.nextMode==='classic'?'Jeder gegen jeden':'Gun Game')
+  if(!$('district'))$('mode').insertAdjacentHTML('afterend','<button id="district"></button>')
+  $('district').innerHTML='<b>Y</b>'+districts[s.arena||0]
   $('controls').innerHTML=icon('pad')+'Steuerung'
   $('rules').innerHTML=icon('book')+'Spielregeln'
   const ready=s.slots.some(v=>typeof v==='number')
@@ -66,6 +73,7 @@ function home(s){
   lobby(s);menu(s,null)
 }
 function action(s,id,button){
+  if(s.mode==='end'&&performance.now()<s.unlock)return
   sound(s,'click')
   if(id==='home'||id==='back'&&s.mode==='end')return home(s)
   if(id==='back'){
@@ -80,6 +88,8 @@ function action(s,id,button){
   if(id==='start'||id==='again')begin(s)
   if(id==='audio'){s.muted=!s.muted;sound(s);lobby(s)}
   if(id==='screen')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
+  if(id==='mode'){s.nextMode=s.nextMode==='classic'?'gun':'classic';lobby(s)}
+  if(id==='district'){s.arena=s.arena?0:1;lobby(s)}
   if(id==='settings')menu(s,'Einstellungen',`<label>Punkteziel <input id="goal" type="number" min="1" max="30" value="${s.goal}"></label>`+['volume','effects','sensitivity'].map((k,i)=>`<label>${['Musik','Effekte','Empfindlichkeit'][i]}<input id="${k}" type="range" min="${i===2?.2:0}" max="${i===2?2:1}" step=".01" value="${s[k]}"></label>`).join(''))
   if(id==='rules')menu(s,'Spielregeln','<p>Alle Geister sind unsichtbar. Schau auf die anderen Bildschirme und nutze die farbigen Wände zur Orientierung.</p><p>Beim Schießen wirst du kurz sichtbar. Ein Echo deckt alle Geister auf und verrät auch dich.</p><p>Jeder Treffer gibt einen Punkt. Wer zuerst '+s.goal+' Punkte hat, gewinnt. Allein spielst du gegen einen Bot.</p>')
   if(id==='controls'||id==='devices')menu(s,'Steuerung','<p>Xbox-Controller per USB oder Bluetooth verbinden und A zum Beitreten drücken. Mit B verlässt du die Lobby.</p><p>Linker Stick · Laufen<br>Rechter Stick · Zielen<br>RT · Schießen &nbsp; LB · Echo<br>A · Springen &nbsp; Menü · Start / Pause</p><p>WASD · Laufen &nbsp; Maus · Zielen<br>Klick oder F · Schießen<br>Leertaste · Springen &nbsp; Q · Echo<br>P · Pause</p>')
@@ -155,6 +165,8 @@ function poll(s){
         if(slot<0)slot=s.slots.indexOf('bot')
         if(slot>=0){s.slots[slot]=id;sound(s,'join');lobby(s)}
       }else if(joined!==-1){
+        if(press(2))action(s,'mode')
+        if(press(3))action(s,'district')
         if(press(1))s.slots[joined]=null
         if(press(14)||press(15))s.skins[joined]=(s.skins[joined]+(press(15)?1:3))%4
         if(press(1)||press(14)||press(15))lobby(s)
@@ -162,6 +174,7 @@ function poll(s){
       }
     }else if(s.mode==='play'&&press(9)&&joined>=0)pause(s)
     else if(s.panel){
+      if(s.mode==='end'&&performance.now()<s.unlock)continue
       if(s.mode==='pause'&&press(0)&&joined<0){
         const p=s.players.find(p=>typeof p.source==='number'&&!s.pads.has(p.source))
         if(p){p.source=id;s.slots[p.id]=id;continue}
@@ -178,14 +191,15 @@ function poll(s){
 function controls(s,p){
   if(p.source==='keys'){
     const k=key=>Number(s.keys.has(key))
-    return {forward:k('KeyW')-k('KeyS'),side:k('KeyD')-k('KeyA'),turn:k('ArrowRight')-k('ArrowLeft'),look:k('ArrowUp')-k('ArrowDown'),echo:k('KeyQ'),fire:k('KeyF')||s.fire,jump:k('Space')}
+    return {forward:k('KeyW')-k('KeyS'),side:k('KeyD')-k('KeyA'),turn:k('ArrowRight')-k('ArrowLeft'),look:k('ArrowUp')-k('ArrowDown'),echo:k('KeyQ'),zoom:k('ShiftLeft'),switch:k('KeyE'),fire:k('KeyF')||s.fire,jump:k('Space')}
   }
   const pad=s.pads.get(p.source)
   if(!pad)return {}
   const axis=i=>Math.abs(pad.axes[i])>.15?pad.axes[i]:0
-  return {forward:-axis(1),side:axis(0),turn:axis(2),look:-axis(3),fire:pad.buttons[7],jump:pad.buttons[0],echo:pad.buttons[4]}
+  return {forward:-axis(1),side:axis(0),turn:axis(2),look:-axis(3),zoom:pad.buttons[6],switch:pad.buttons[3],fire:pad.buttons[7],jump:pad.buttons[0],echo:pad.buttons[4]}
 }
 export function mount(s){
+  configure(s.activeArena||0)
   if(!s.padsOnly){
     const pads=s.slots.filter(v=>typeof v==='number').length
     const key=s.slots.indexOf('keys')
@@ -201,14 +215,43 @@ export function mount(s){
     }
     s.padsOnly=true
   }
+  if(!s.cityRelease){
+    s.cityRelease=true
+    s.nextMode='gun'
+    if(s.mode==='play'||s.mode==='pause'){
+      for(const p of s.players)moveToStreet(p)
+      enableGunGame(s)
+    }else if(s.mode==='end'){
+      for(const p of s.players)p.weapon=0
+      s.rockets=[]
+    }
+  }
+  if(!s.bladeRelease){
+    s.bladeRelease=true
+    if(s.gunGame&&['play','pause'].includes(s.mode))enableGunGame(s)
+  }
   logo($('logo'));skyline($('sky'));lobby(s)
-  if(s.mode!=='lobby')init(s)
+  if(s.mode!=='lobby'){
+    if(!s.parkourRelease&&s.mode!=='end')s.players.forEach(moveToStreet)
+    if(!s.pickups)stock(s,free)
+    init(s);render(s)
+  }
+  s.parkourRelease=true
+}
+function winLock(s){
+  const left=Math.max(0,Math.ceil((s.unlock-performance.now())/1000))
+  const timer=$('countdown')
+  if(!timer)return
+  for(const b of $('panel').querySelectorAll('button'))b.disabled=left>0
+  timer.textContent=left?'Weiter in '+left+' s':''
+  if(!left){timer.remove();$('again').focus()}
 }
 export function frame(s,dt){
+  if(s.mode==='end')winLock(s)
   poll(s)
   if(s.panel==='Einstellungen'){
     for(const k of ['volume','sensitivity','effects'])s[k]=Number($(k).value)
-    s.goal=Math.max(1,Math.min(30,Math.round(Number($('goal').value))))
+    s.scoreLimit=s.goal=Math.max(1,Math.min(30,Math.round(Number($('goal').value))))
     if(s.music)s.music.volume=s.muted?0:s.volume
   }
   if(s.mode==='play'){
@@ -217,7 +260,9 @@ export function frame(s,dt){
     if(s.mode==='end'){
       document.exitPointerLock?.()
       sound(s,'win')
-      menu(s,'P'+(s.winner+1)+' gewinnt!',s.players.map(p=>'<p>Spieler '+(p.id+1)+' · '+p.score+'</p>').join('')+'<button id="again">Revanche</button>')
+      s.fire=false
+      menu(s,'P'+(s.winner+1)+' gewinnt!',s.players.slice().sort((a,b)=>b.score-a.score).map(p=>'<p style="color:'+palette[p.id][0]+'">Spieler '+(p.id+1)+' · '+p.score+'</p>').join('')+'<p id="countdown"></p><button id="again">Revanche</button>')
+      winLock(s)
     }
   }
 }

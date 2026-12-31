@@ -1,29 +1,40 @@
-export const walls=[
-  [-20.5,0,1,42,5],[20.5,0,1,42,5],[0,-20.5,40,1,5],[0,20.5,40,1,5],
-  [-6,-2,2,3,3],[6,2,2,3,3],[-2,6,3,2,2],[2,-6,3,2,2],
-  [0,-9,2,2,2],[0,9,2,2,2],[-9,0,2,2,2],[9,0,2,2,2],
-  ...[-1,1].flatMap(a=>[-1,1].flatMap(b=>[
-    [a*13,b*13,4,2,3],[a*14,b*10,2,4,3],
-    [a*5,b*14,4,2,2.7],[a*13,b*4,2,4,2.7]
-  ]))
-]
+import {stock,collect} from './pickups.js'
+import {arsenal,stages,enableGunGame} from './arsenal.js'
+import {configure,free,fit,refuges,cast,parkour} from './world.js'
+export {free} from './world.js'
 const spawns=[[-9,9],[9,-9],[9,9],[-9,-9]]
-export const refuges=[-1,1].flatMap(a=>[-1,1].flatMap(b=>[
-  [a*16,b*16],[a*5,b*17],[a*17,b*4],[a*17,b*11],[a*7,b*8]
-]))
+export function moveToStreet(p){
+  if(fit(p.x,p.z,p.y))return
+  for(let dist=.25;dist<9;dist+=.25)for(let i=0;i<32;i++){
+    const x=p.x+Math.sin(i*Math.PI/16)*dist,z=p.z+Math.cos(i*Math.PI/16)*dist
+    if(free(x,z)){Object.assign(p,{x,z,y:0,immune:3});return}
+  }
+}
 export function spawn(i){
   const [x,z]=spawns[i]
-  return {x,z,y:0,vy:0,yaw:Math.atan2(-x,z),pitch:0,cool:0,immune:1,dead:0,pulse:0}
+  return {x,z,y:0,vy:0,yaw:Math.atan2(-x,z),pitch:0,cool:0,immune:1,dead:0,pulse:0,grounded:true,boostX:0,boostZ:0,wall:0,usedWall:0,jumpHeld:false,roll:0,lock:0}
 }
 export function start(s){
+  s.activeArena=s.arena||0
+  configure(s.activeArena)
   s.players=s.slots.flatMap((source,id)=>source===null?[]:[{...spawn(id),source,id,score:0}])
   if(s.players.length===1){
     const id=s.players[0].id===0?1:0
     s.players.push({...spawn(id),id,source:'bot',score:0})
   }
+  s.players.forEach(moveToStreet)
   s.traces=[]
   s.mode='play'
   s.time=0
+  stock(s,free)
+  s.blast=null
+  s.gunGame=false
+  s.rockets=[]
+  if(s.nextMode!=='classic')enableGunGame(s)
+  else {
+    s.goal=s.scoreLimit||5
+    for(const p of s.players)p.weapon=0
+  }
 }
 export function respawn(p,players){
   const foes=players.filter(o=>o!==p&&o.dead<=0)
@@ -40,17 +51,7 @@ export function respawn(p,players){
     if(safety>best){best=safety;spot=[x,z]}
   }
   const [x,z]=spot
-  Object.assign(p,spawn(0),{x,z,yaw:Math.atan2(-x,z),immune:3,aim:0})
-}
-function cast(p,dx,dz,max){
-  let d=max
-  for(const [x,z,w,h] of walls){
-    const u=(x-p.x)/(dx||1e-8),v=(z-p.z)/(dz||1e-8)
-    const a=w/2/Math.abs(dx||1e-8),b=h/2/Math.abs(dz||1e-8)
-    const near=Math.max(u-a,v-b),far=Math.min(u+a,v+b)
-    if(near>=0&&far>=near)d=Math.min(d,near)
-  }
-  return d
+  Object.assign(p,spawn(0),{x,z,yaw:Math.atan2(-x,z),immune:3,aim:0,shield:0,turbo:0,rapid:0})
 }
 function bot(s,p,dt){
   const others=s.players.filter(o=>o!==p&&!o.dead)
@@ -65,11 +66,33 @@ function bot(s,p,dt){
   p.aim=visible?(p.aim||0)+dt:0
   const fire=p.aim>[3.4,2.1,1.2][s.difficulty]&&Math.abs(angle)<.2
   if(fire){p.aim=0;p.yaw+=(Math.random()-.5)*[.65,.36,.19][s.difficulty]}
-  return {forward:d>6?.57:-.15,side:visible?Math.sin(s.time*1.35)*.48:.58,fire}
+  return {forward:d>(arsenal[p.weapon].melee?1.3:6)?.85:-.15,side:visible?Math.sin(s.time*1.35)*.48:.58,fire}
 }
 export function step(s,dt,controls,sound){
   s.time+=dt
   s.traces=s.traces.filter(t=>(t.life-=dt)>0)
+  for(const r of s.rockets){
+    const advance=Math.min(r.remaining,dt*22)
+    const shooter=s.players.find(o=>o.id===r.id)
+    if(!shooter||(s.gunGame&&!arsenal[shooter.weapon].rocket)){r.remaining=0;continue}
+    r.x+=advance*r.dx;r.z+=advance*r.dz;r.y+=advance*r.dy
+    r.remaining-=advance
+    if(r.y<=0||s.players.some(o=>o!==shooter&&!o.dead&&Math.hypot(o.x-r.x,o.z-r.z,o.y+1-r.y)<1.24))r.remaining=0
+    if(!r.remaining){
+      sound('hit')
+      for(const o of s.players){
+        const d=Math.hypot(o.x-r.x,o.z-r.z)
+        if(o===shooter||o.dead||o.immune||Math.hypot(d,o.y+1-r.y)>3.4)continue
+        if(d>0&&cast(r,(o.x-r.x)/d,(o.z-r.z)/d,d,(o.y+1-r.y)/d,r.y)<d-.08)continue
+        score(s,shooter,o)
+        if(s.mode==='end')return
+        if(s.gunGame&&o.dead)break
+      }
+      s.blast={x:r.x,y:r.y,z:r.z,life:.28}
+    }
+  }
+  if(s.blast)s.blast.life-=dt
+  s.rockets=s.rockets.filter(r=>r.remaining>0)
   for(const p of s.players){
     if(p.dead>0){
       p.dead-=dt
@@ -77,41 +100,85 @@ export function step(s,dt,controls,sound){
       continue
     }
     const a=p.source==='bot'?bot(s,p,dt):controls(p)
-    p.yaw+=(a.turn||0)*dt*3.1*s.sensitivity
+    if(!s.gunGame&&a.switch&&!p.switching){
+      p.weapon=(p.weapon+1)%arsenal.length
+      p.cool=.22
+    }
+    p.switching=a.switch
+    p.zoom=a.zoom&&arsenal[p.weapon].scope
+    p.yaw+=(a.turn||0)*dt*3.1*s.sensitivity*(p.zoom?.4:1)
     p.pitch=Math.max(-.85,Math.min(.85,p.pitch+(a.look||0)*dt*2*s.sensitivity))
     const dx=Math.sin(p.yaw),dz=-Math.cos(p.yaw)
-    const len=Math.max(1,Math.hypot(a.forward||0,a.side||0))
-    const move=dt*5.8/len
-    const vx=(dx*(a.forward||0)-dz*(a.side||0))*move
-    const vz=(dz*(a.forward||0)+dx*(a.side||0))*move
-    const free=(u,v)=>!walls.some(([x,z,w,h])=>Math.abs(u-x)<w/2+.38&&Math.abs(v-z)<h/2+.38)
-    if(free(p.x+vx,p.z))p.x+=vx
-    if(free(p.x,p.z+vz))p.z+=vz
-    if(a.jump&&p.y===0){p.vy=6.9;sound('jump')}
-    p.vy-=18*dt
-    p.y=Math.max(0,p.y+p.vy*dt)
+    parkour(p,a,dt,s.time,sound)
+    collect(s,p,sound)
     p.cool=Math.max(0,p.cool-dt)
     p.immune=Math.max(0,p.immune-dt)
     p.pulse=Math.max(0,p.pulse-dt)
     if(a.echo&&!p.pulse){p.pulse=7;sound('echo')}
     if(!a.fire||p.cool)continue
-    p.cool=.65
+    const gun=arsenal[p.weapon]
+    p.cool=gun.delay*(p.rapid>s.time?.62:1)
+    p.lastFire=s.time
     p.immune=0
-    let range=cast(p,dx,dz,60),target=null
-    for(const o of s.players){
-      if(o===p||o.dead||o.immune)continue
-      const x=o.x-p.x,z=o.z-p.z,t=x*dx+z*dz
-      if(t<0||t>range||Math.abs(x*dz-z*dx)>.72+t*.047||Math.abs(p.y-o.y+t*Math.tan(p.pitch))>1.17+t*.025)continue
-      target=o
-      range=t
+    sound('shot')
+    const dy=Math.tan(p.pitch)
+    if(gun.melee){
+      let reach=gun.range, victim
+      for(const o of s.players){
+        if(o===p||o.dead||o.immune)continue
+        const x=o.x-p.x,z=o.z-p.z,d=Math.hypot(x,z)
+        if(Math.hypot(d,o.y-p.y)>reach||x*dx+z*dz<.32*d)continue
+        if(d>0&&cast(p,x/d,z/d,d,(o.y-p.y)/d)<d-.03)continue
+        victim=o;reach=d
+      }
+      if(victim){score(s,p,victim);sound('hit')}
+      if(s.mode==='end')return
+      continue
     }
-    s.traces.push({id:p.id,x:p.x,z:p.z,y:1.26+p.y,dx,dz,dy:Math.tan(p.pitch),range,life:.27})
-    sound(target?'hit':'shot')
-    if(target){
-      target.dead=1.6
-      target.killer=p.id
-      p.hit=s.time
-      if(++p.score>=s.goal){s.winner=p.id;s.mode='end';return}
+    if(gun.rocket){
+      s.rockets.push({id:p.id,x:p.x,y:1.42+p.y,z:p.z,dx,dz,dy,remaining:Math.max(.01,cast(p,dx,dz,60,dy)-.06)})
+      continue
     }
+    const hit=new Set()
+    for(let pellet=0;pellet<(gun.pellets||1);pellet++){
+      const offset=gun.pellets?(pellet/3-1)*gun.spread:(Math.random()-.5)*gun.spread
+      const ax=Math.sin(p.yaw+offset),az=-Math.cos(p.yaw+offset)
+      let range=cast(p,ax,az,gun.range,dy),target=null
+      for(const o of s.players){
+        if(o===p||o.dead||o.immune)continue
+        const x=o.x-p.x,z=o.z-p.z,t=x*ax+z*az
+        if(t<0||t>range||Math.abs(x*az-z*ax)>.7+t*gun.width||Math.abs(p.y-o.y+t*dy)>1.17+t*.025)continue
+        const distance=Math.hypot(x,z)
+        if(distance&&cast(p,x/distance,z/distance,distance,(o.y-p.y)/distance)<distance-.02)continue
+        target=o
+        range=t
+      }
+      s.traces.push({id:p.id,x:p.x,z:p.z,y:1.26+p.y,dx:ax,dz:az,dy,range,life:.21})
+      if(target)hit.add(target)
+    }
+    if(hit.size)sound('hit')
+    for(const target of hit){
+      score(s,p,target)
+      if(s.mode==='end')return
+      if(s.gunGame&&target.dead)break
+    }
+  }
+}
+
+function score(s,p,target){
+  if(target.shield>s.time){
+    target.shield=0
+    target.immune=.45
+    target.pickup='GEBLOCKT'
+    target.got=s.time
+    return
+  }
+  target.dead=1.6
+  target.killer=p.id
+  p.hit=s.time
+  if(++p.score>=s.goal){s.winner=p.id;s.mode='end';s.unlock=performance.now()+3000;return}
+  if(s.gunGame){
+    p.weapon=stages[p.score]
+    p.cool=.38
   }
 }

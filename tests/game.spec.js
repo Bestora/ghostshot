@@ -34,8 +34,9 @@ test('independent Xbox sticks, scoring, live update and reconnect',async({page})
   })
   await expect(page.locator('.view')).toHaveCount(2)
   await page.waitForFunction(()=>state.time>1.05)
+  await page.evaluate(()=>{Object.assign(state.players[0],{x:0,z:0,yaw:0});Object.assign(state.players[1],{x:0,z:-4})})
   await page.evaluate(()=>press(0,7))
-  await expect(page.locator('.view').first()).toContainText('1/5')
+  await expect(page.locator('.view').first()).toContainText('1/6')
   const before=await page.evaluate(async()=>{
     pads[0].axes[1]=-1
     pads[1].axes[2]=1
@@ -43,7 +44,8 @@ test('independent Xbox sticks, scoring, live update and reconnect',async({page})
     pads[0].axes[1]=0;pads[1].axes[2]=0
     return state.players
   })
-  expect(before[0].x).toBeGreaterThan(-9)
+  expect(before[0].x).toBe(0)
+  expect(before[0].z).toBeLessThan(0)
   expect(before[0].source).toBe(0)
   expect(before[1].source).toBe(1)
   await page.route('**/release.json',async route=>{
@@ -78,6 +80,7 @@ test('four controllers, distinct viewports, menu and return',async({page})=>{
 })
 
 test('solo against bot, audio, settings, end and replay',async({page})=>{
+  await page.click('#mode')
   await page.click('#settings')
   await page.fill('#goal','1')
   await page.waitForFunction(()=>state.goal===1)
@@ -85,9 +88,13 @@ test('solo against bot, audio, settings, end and replay',async({page})=>{
   await page.click('#start')
   await expect(page.locator('#views')).toContainText('BOT')
   await page.waitForFunction(()=>state.time>1)
+  await page.evaluate(()=>{Object.assign(state.players[0],{x:0,z:0,yaw:0});Object.assign(state.players[1],{x:0,z:-4})})
   await page.keyboard.down('f')
   await expect(page.locator('#again')).toBeVisible({timeout:26000})
   await page.keyboard.up('f')
+  await expect(page.locator('#again')).toBeDisabled()
+  await expect(page.locator('#shade')).toBeVisible()
+  await page.waitForFunction(()=>performance.now()>state.unlock)
   await page.click('#again')
   await expect(page.locator('#shade')).toBeHidden()
   expect(await page.evaluate(()=>state.players[0].score)).toBe(0)
