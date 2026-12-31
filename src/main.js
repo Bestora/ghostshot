@@ -1,3 +1,4 @@
+import { startCrates } from './crates.js'
 import { initLanguage, changeLanguage, languageLabel, tr, word } from './language.js'
 import { controlsHelp, rules } from './help.js'
 import { initParty, eventIds, eventName, eventHint, enabledEvents, gaps, replan } from './scenarios.js'
@@ -152,6 +153,7 @@ function optionText(s, id) {
   if (id === 'language') return '<b>↔</b>' + languageLabel(s)
   if (id === 'shuffle')
     return '<b>↔</b>' + 'Gun Game · ' + (s.shuffle ? tr('Zufall', 'Shuffle') : tr('Klassisch', 'Classic'))
+  if (id === 'cratesOn') return '<b>↔</b>' + tr('Waffenkisten · ', 'Weapon crates · ') + yesNo(s.cratesOn)
   if (id === 'gadgets')
     return '<b>↔</b>' + tr('Nebenfähigkeiten · ', 'Secondary abilities · ') + yesNo(s.gadgets)
   if (id === 'specialAmmo')
@@ -219,7 +221,13 @@ function options(s) {
   )
 }
 function scenarios(s) {
-  const keys = [...(s.mode === 'lobby' ? ['shuffle'] : []), 'specialAmmo', 'gadgets', 'eventList']
+  const keys = [
+    ...(s.mode === 'lobby' ? ['shuffle'] : []),
+    'specialAmmo',
+    'gadgets',
+    'cratesOn',
+    'eventList',
+  ]
   if (s.eventsOpen) {
     keys.push('allEvents')
     const ids = enabledEvents(s)
@@ -242,6 +250,10 @@ function changeParty(s, id, delta) {
       choices[(choices.indexOf(s.requested ?? null) + delta + choices.length) % choices.length]
   } else {
     s[id] = !s[id]
+    if (id === 'cratesOn' && s.mode === 'pause') {
+      for (const p of s.players) p.mods = []
+      startCrates(s)
+    }
     if (id === 'gadgets' && !s.gadgets) for (const p of s.players || []) p.item = null
     if (id === 'specialAmmo' && !s.specialAmmo)
       for (const p of s.players || []) {
@@ -249,7 +261,7 @@ function changeParty(s, id, delta) {
         p.rounds = 0
       }
   }
-  if (!['eventList', 'shuffle', 'gadgets'].includes(id)) replan(s)
+  if (!['eventList', 'shuffle', 'gadgets', 'cratesOn'].includes(id)) replan(s)
   const controls = document.querySelector('.scenarios')
   if (controls) {
     controls.outerHTML = scenarios(s)
@@ -381,7 +393,16 @@ function action(s, id, button, delta = 1) {
   }
   if (
     eventIds.includes(id) ||
-    ['eventList', 'allEvents', 'shuffle', 'specialAmmo', 'gadgets', 'requested', 'pace'].includes(id)
+    [
+      'eventList',
+      'allEvents',
+      'shuffle',
+      'specialAmmo',
+      'gadgets',
+      'cratesOn',
+      'requested',
+      'pace',
+    ].includes(id)
   )
     return changeParty(s, id, delta)
   if (id === 'visibility' || id === 'speed' || id === 'impact') {
@@ -693,6 +714,7 @@ export function mount(s) {
     if (s.mode !== 'end') s.players.forEach(moveToStreet)
     stock(s, free, s.pickups)
     installMovers(s)
+    if (!s.crates) startCrates(s)
     if (!s.props) initProps(s)
     init(s)
     render(s)

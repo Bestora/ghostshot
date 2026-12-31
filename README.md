@@ -27,6 +27,8 @@ If a controller disconnects, the game pauses. Press **A** on a replacement contr
 | ![A floating astronaut and moon over Neon City](docs/screenshots/moon.png) | ![A pink axolotl above the pinball lane](docs/screenshots/claw.png) |
 | **Bubble Bath** | **Cookie Factory** |
 | ![Two giant ducks, the Pufferfish and the Plunger](docs/screenshots/bubble-bath.png) | ![A cookie chef and a croissant in running shoes](docs/screenshots/cookie-factory.png) |
+| **Legendary trade in Zombie co-op** | **Grappling in Neon City** |
+| ![A gold weapon crate offers a Plunger with three bonuses as two zombies approach](docs/screenshots/weapon-crate.png) | ![Grapple attached to a rooftop, with a Shockwave in the secondary slot](docs/screenshots/grapple.png) |
 
 ## Controls
 
@@ -41,7 +43,8 @@ If a controller disconnects, the game pauses. Press **A** on a replacement contr
 | Grapple or release | RB | R |
 | Use secondary ability | Click right stick (RS) | G |
 | Echo scan | LB | Q |
-| Cycle weapons in Free-for-all or Zombie co-op | Y | E |
+| Trade at a weapon crate | X | X |
+| Cycle standard weapons in Free-for-all or Zombie co-op | Y | E |
 | Pick a Roguelike upgrade | D-pad ← ↑ → | 1, 2, 3 |
 | Activate a portal | X | X |
 | Pause | Menu ☰ | P |
@@ -58,11 +61,29 @@ With **Start Game** selected, move up to the player slots and up again for Setti
 - **Roguelike** gives each player three lives and a random weapon. Both players get new weapons after a kill. Choose one of three upgrades at the start and after each kill. The middle option is selected after six seconds. Last survivor wins.
 - **Zombie co-op** gives your team five waves, three health points each and a final boss. Friendly fire is disabled. Stay within 2.2 metres of a downed teammate for 1.25 seconds to revive them with two health points. Standing players recover one point between waves.
 
+## Weapon crates
+
+Two weapon crates appear on open streets at the start. More arrive every 3–6 seconds until four are out. Unused crates disappear after 24–34 seconds. Walk up to see the weapon, rarity and exact bonuses, then press **X** to trade. Your previous weapon and its bonuses stay in the crate for 15 seconds for another player.
+
+| New drop | Chance | Distinct bonuses |
+|---|---|---|
+| Blue · Rare | 56% | 1 |
+| Purple · Epic | 32% | 2 |
+| Gold · Legendary | 12% | 3 |
+
+Bonuses can raise fire rate by 25%, movement speed by 20%, jump speed by 15% or projectile speed by 40%. The other two add one ricochet or cut grapple cooldown by 40%. Ammo and secondary abilities stay with the player.
+
+- **Zombie co-op and Free-for-all** let you press **Y** to go back to cycling standard weapons. This discards the equipped bonuses.
+- **Roguelike** keeps the next automatic weapon change. Trading leaves your permanent upgrades alone.
+- **Gun Game** gives bonuses for the current stage only. Crates preserve the shared weapon order and blade finish.
+
+Switch **Weapon crates** off in Settings or while paused to remove crates and their bonuses.
+
 ## Weapons and special ammo
 
 Pufferfish swells as it flies. Popcorn bursts into eight kernels after six metres or on hitting a wall. Leapfrog skips along the floor. Ice Cream fires three scoops in succession, so sweep your aim as you fire. Plunger sticks to a wall and detonates a second later.
 
-Eight crates spawn around the arena. A new crate replaces your current ammo. The counter shows how many trigger pulls are left before unlimited regular ammo takes over. Special ammo can be switched off in Settings or while paused.
+Eight ammo boxes spawn around the arena. A new box replaces your current ammo. The counter shows how many trigger pulls are left before unlimited regular ammo takes over. Special ammo can be switched off in Settings or while paused.
 
 | Ammo | Shots | Effect |
 |---|---|---|

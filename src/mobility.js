@@ -39,7 +39,7 @@ export function mobility(p, a, time, dt, sound) {
     p.hook = target(p, time)
     if (p.hook) {
       sound('echo')
-      p.hookReady = time + 3.2
+      p.hookReady = time + 3.2 * (p.mods?.includes('coil') ? 0.6 : 1)
       p.slideUntil = 0
       p.grounded = false
       p.missUntil = 0

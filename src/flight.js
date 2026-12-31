@@ -34,9 +34,10 @@ export function shoot(s, p, draw = 0) {
         weapon: p.weapon,
         id: p.id,
         remaining: gun.range,
+        jet: p.mods?.includes('jet'),
         rapid: p.rapid > s.time,
         ammo,
-        bounces: (gun.bounces || 0) + (ammo === 'rubber' ? 2 : 0),
+        bounces: (gun.bounces || 0) + (p.mods?.includes('bank') ? 1 : 0) + (ammo === 'rubber' ? 2 : 0),
         strand: gun.helix ? 2 * i - 1 : 0,
       }
       aim(r, p, speed, p.yaw + spread + offset, pitch)
@@ -339,7 +340,12 @@ export function fly(s, dt, score, sound) {
       r.remaining = 0
       detonate(s, r, owner, gun, score, sound)
     } else {
-      const rate = s.speed * (s.flightScale ?? 1) * (r.rapid ? 2 : 1) * (r.ammo === 'nitro' ? 1.6 : 1)
+      const rate =
+        s.speed *
+        (r.jet ? 1.4 : 1) *
+        (s.flightScale ?? 1) *
+        (r.rapid ? 2 : 1) *
+        (r.ammo === 'nitro' ? 1.6 : 1)
       const time = r.timeLeft ?? elapsed * rate
       r.timeLeft = undefined
       advance(s, r, owner, gun, time, score, sound, rate)

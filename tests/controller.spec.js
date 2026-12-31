@@ -231,3 +231,40 @@ test('two gamepads choose independent looks, including all eight guests', async 
   await send(page, 'right', 'right', 'right', 'right')
   await expect(page.locator('.lookName')).toHaveText(['Ghost', 'Imp'])
 })
+
+test('Xbox player trades at a crate, deploys the secondary slot and can grapple or slide', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    state.nextMode = 'horde'
+    state.muted = true
+  })
+  await send(page, 'menu')
+  const result = await page.evaluate(async () => {
+    const s = state,
+      p = s.players[0],
+      controller = navigator.getGamepads()[0]
+    const press = async (id) => {
+      controller.buttons[id].pressed = true
+      await new Promise(requestAnimationFrame)
+      controller.buttons[id].pressed = false
+      await new Promise(requestAnimationFrame)
+    }
+    const c = s.crates[0]
+    Object.assign(p, { x: c.x, z: c.z, item: 'decoy' })
+    await new Promise(requestAnimationFrame)
+    const preview = document.querySelector('.trade').textContent
+    await press(2)
+    const trade = p.weapon === c.weapon && p.mods === c.mods
+    await press(11)
+    const decoy = p.item === null && s.decoys.length === 1
+    Object.assign(p, { x: 0, z: 0, pitch: 0, yaw: 0, y: 0, grounded: true })
+    controller.axes = [0, -1, 0, 0]
+    await press(1)
+    const slide = p.crouch > 0
+    controller.axes = [0, 0, 0, 0]
+    await press(5)
+    return [preview, trade, decoy, slide, !!p.hook]
+  })
+  expect(result).toEqual([expect.stringContaining('[X] Tauschen'), true, true, true, true])
+})

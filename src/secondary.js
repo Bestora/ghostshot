@@ -38,7 +38,7 @@ export function useGadget(s, p, a, sound) {
   const point = { id: p.id, x: p.x, y: p.y, z: p.z, start: s.time }
   if (id === 'frag') {
     // Use the physical grenade arc without consuming a main-weapon charge.
-    shoot(s, { ...p, weapon: 8, rounds: 0 })
+    shoot(s, { ...p, weapon: 8, rounds: 0, mods: [] })
     s.shots.at(-1).secondary = true
     p.lastFire = s.time
     sound('shot')

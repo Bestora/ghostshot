@@ -1,3 +1,4 @@
+import { startCrates, tickCrates, trade } from './crates.js'
 import { tickGadgets, useGadget } from './secondary.js'
 import { layouts } from './layouts/index.js'
 import { installMovers, moveDecks } from './movers.js'
@@ -87,6 +88,7 @@ export function start(s) {
   }
   for (const p of s.players) {
     moveToStreet(p)
+    p.mods = []
     if (layouts[s.activeArena]) p.yaw = streetYaw(p.x, p.z)
   }
   s.decoys = []
@@ -111,6 +113,7 @@ export function start(s) {
     s.goal = s.scoreLimit || 5
     for (const p of s.players) p.weapon = 0
   }
+  startCrates(s)
 }
 // Use match time so pauses do not consume a reveal. Each finalist has their own clock.
 function bladePulse(s, p) {
@@ -197,6 +200,7 @@ function bot(s, p, dt) {
 }
 export function step(s, dt, controls, sound) {
   s.time += dt
+  tickCrates(s)
   tickGadgets(s)
   moveDecks(s)
   if (!s.director) startDirector(s)
@@ -220,11 +224,12 @@ export function step(s, dt, controls, sound) {
     if (s.rogue) pick(s, p, a)
     if (!s.gunGame && !s.rogue && a.switch && !p.switching) {
       p.draw = 0
+      p.mods = []
       p.weapon = (p.weapon + 1) % arsenal.length
       p.cool = 0.22
     }
     p.switching = a.switch
-    usePlate(s, p, a, sound)
+    if (!trade(s, p, a, sound)) usePlate(s, p, a, sound)
     hazard(p, events, s.time)
     p.zoom = a.zoom && arsenal[p.weapon].scope
     p.yaw += (a.turn || 0) * dt * 3.1 * s.sensitivity * (p.zoom ? 0.4 : 1)
@@ -252,7 +257,9 @@ export function step(s, dt, controls, sound) {
       continue
     }
     if (!a.fire && !p.draw) continue
-    p.cool = (gun.delay * (p.rapid > s.time ? 0.62 : 1)) / (1 + (p.tempo || 0))
+    p.cool =
+      (gun.delay * (p.mods?.includes('fast') ? 0.8 : 1) * (p.rapid > s.time ? 0.62 : 1)) /
+      (1 + (p.tempo || 0))
     if (s.impact && s.time - (p.lastFire ?? -1) > 0.4) {
       p.burstAt = s.time
       p.burstWeapon = p.weapon
@@ -322,6 +329,7 @@ function score(s, p, target, weapon = p.weapon, secondary = false) {
     return
   }
   if (s.gunGame) {
+    p.mods = []
     p.weapon = s.stages[p.score]
     p.cool = 0.38
   }

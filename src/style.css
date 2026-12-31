@@ -1013,3 +1013,24 @@ html[lang='en'] .review .final-shot::after {
   margin-top: 0.4em;
   font-weight: normal;
 }
+.view .trade {
+  position: absolute;
+  max-width: 91%;
+  bottom: 29%;
+  text-align: center;
+  padding: 0.48em 0.8em;
+  border: 1px solid currentColor;
+  background: #130b2af2;
+  font:
+    700 clamp(11px, min(1.34vw, 1.93vh), 21px)/1.32 'Space Grotesk',
+    sans-serif;
+  white-space: pre-line;
+  box-shadow: 0 3px #100925;
+}
+.view .traits {
+  display: block;
+  margin-top: 0.3em;
+  font:
+    700 clamp(10px, min(1.15vw, 1.7vh), 18px)/1.12 'Space Grotesk',
+    sans-serif;
+}

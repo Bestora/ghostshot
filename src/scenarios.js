@@ -26,6 +26,7 @@ export const gaps = [
 export const enabledEvents = (s) => eventIds.filter((id) => s[id] && (id !== 'jackpot' || s.specialAmmo))
 
 export function initParty(s) {
+  s.cratesOn ??= true
   s.gadgets ??= true
   s.specialAmmo ??= true
   s.shuffle ??= true

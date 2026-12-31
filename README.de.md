@@ -23,6 +23,8 @@ Jeder verbindet seinen Xbox-Controller über USB oder Bluetooth und drückt in d
 | ![Astronaut und Mond über der Stadt](docs/screenshots/moon.png) | ![Ein rosa Axolotl über der Flipperbahn](docs/screenshots/claw.png) |
 | **Schaumbad** | **Keksfabrik** |
 | ![Zwei Riesenenten, Kugelfisch und Pömpel](docs/screenshots/bubble-bath.png) | ![Keks mit Kochmütze und ein Croissant in Laufschuhen](docs/screenshots/cookie-factory.png) |
+| **Legendäre Kiste im Zombie-Koop** | **Greifhaken in Neon City** |
+| ![Eine goldene Waffenkiste bietet einen Pömpel mit drei Boni an, dahinter kommen zwei Zombies](docs/screenshots/weapon-crate.png) | ![Greifhaken an einer Hauswand, Druckwelle als Nebenfähigkeit](docs/screenshots/grapple.png) |
 
 ## Steuerung
 
@@ -37,7 +39,8 @@ Jeder verbindet seinen Xbox-Controller über USB oder Bluetooth und drückt in d
 | Greifhaken setzen oder lösen | RB | R |
 | Nebenfähigkeit einsetzen | Rechten Stick drücken (RS) | G |
 | Echo | LB | Q |
-| Waffenwechsel im freien Spiel und Zombie-Koop | Y | E |
+| An einer Waffenkiste tauschen | X | X |
+| Standardwaffen im freien Spiel und Zombie-Koop wechseln | Y | E |
 | Roguelike-Upgrade | Steuerkreuz ← ↑ → | 1, 2, 3 |
 | Pause | Menü ☰ | P |
 | Menüauswahl | Steuerkreuz oder linker Stick, A bestätigen, B zurück | Maus |
@@ -104,6 +107,24 @@ Das erste Ereignis startet nach 6–10 Sekunden. Ein Countdown von drei Sekunden
 - Im Modus „Jeder gegen jeden“ sind die Waffen frei wählbar. Das Punkteziel legt ihr in den Einstellungen fest.
 - Im Roguelike starten alle mit drei Leben. Bei einem Abschuss wechseln beide Beteiligten die Waffe. Ihr erhaltet zu Beginn und nach jedem eigenen Abschuss drei Upgrades zur Auswahl. Nach sechs Sekunden gilt die Mitte. Wer zuletzt übrig bleibt, gewinnt.
 - Im Zombie-Koop überlebt ihr zusammen fünf Wellen mit einem Boss zum Schluss. Ihr startet mit drei Lebenspunkten und könnt euch gegenseitig keinen Schaden zufügen. Bleibt 1,25 Sekunden direkt bei einem gefallenen Mitspieler, um ihn mit zwei Lebenspunkten zurückzuholen. Zwischen den Wellen heilen stehende Spieler einen Punkt.
+
+## Waffenkisten
+
+Zu Beginn stehen zwei Kisten an zufälligen Stellen auf der Straße. Alle 3–6 Sekunden kommt eine dazu, bis vier auf der Karte stehen. Unbenutzte Kisten verschwinden nach 24–34 Sekunden. Geht nah heran, um Waffe, Seltenheit und Boni zu sehen. Mit **X** tauscht ihr. Eure alte Waffe bleibt mit ihren Boni 15 Sekunden lang für andere in der Kiste.
+
+| Neue Kiste | Chance | Verschiedene Boni |
+|---|---|---|
+| Blau · Selten | 56 % | 1 |
+| Violett · Episch | 32 % | 2 |
+| Gold · Legendär | 12 % | 3 |
+
+Die Boni erhöhen Feuerrate um 25 %, Lauftempo um 20 %, Absprunggeschwindigkeit um 15 % oder Projektiltempo um 40 %. Zwei weitere geben einen zusätzlichen Abpraller oder verkürzen die Ladezeit des Greifhakens um 40 %. Munition und Nebenfähigkeit behaltet ihr beim Tauschen.
+
+- **Zombie-Koop und Jeder gegen jeden** erlauben weiterhin den Wechsel zur nächsten Standardwaffe mit **Y**. Dabei verliert ihr die ausgerüsteten Waffenboni.
+- **Roguelike** behält den automatischen Waffenwechsel nach einem Abschuss bei. Der Tausch verändert eure dauerhaften Upgrades nicht.
+- **Gun Game** gibt euch Boni für die aktuelle Stufe. Die Reihenfolge und der Nahkampf zum Schluss bleiben erhalten.
+
+Unter **Waffenkisten** in den Einstellungen oder in der Pause könnt ihr die Kisten samt Boni abschalten.
 
 ## Waffen und Spezialmunition
 

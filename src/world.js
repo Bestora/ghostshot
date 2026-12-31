@@ -294,7 +294,7 @@ export function parkour(p, a, dt, time, sound, e = {}) {
       }
     }
   if (jump && p.grounded) {
-    p.vy = 9.6 * (1 + (p.spring || 0))
+    p.vy = 9.6 * (p.mods?.includes('leap') ? 1.15 : 1) * (1 + (p.spring || 0))
     p.grounded = false
     sound('jump')
   } else if (jump && id && p.usedWall !== id) {
@@ -310,7 +310,12 @@ export function parkour(p, a, dt, time, sound, e = {}) {
   p.wall = wallRun ? Math.sign(dx * nz - dz * nx) : 0
   p.roll = (p.roll || 0) + ((p.wall || 0) * 0.13 - (p.roll || 0)) * Math.min(1, dt * 11)
   const pace = p.hook?.start != null ? 0.55 : p.slideUntil > time ? 0.64 : 1
-  const speed = pace * (p.turbo > time ? 9.3 : 6.25) * (1 + (p.haste || 0)) * (wallRun ? 1.46 : 1)
+  const speed =
+    pace *
+    (p.mods?.includes('light') ? 1.2 : 1) *
+    (p.turbo > time ? 9.3 : 6.25) *
+    (1 + (p.haste || 0)) *
+    (wallRun ? 1.46 : 1)
   if (wallRun) {
     p.vy = Math.max(-0.8, p.vy - 5 * dt)
     p.runTime = (p.runTime || 0) + dt

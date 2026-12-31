@@ -1,3 +1,4 @@
+import { crateHint, traitName, traitColor, crateModels } from './crates.js'
 import { gadgets, gadgetModels } from './secondary.js'
 import { eye, centre } from './mobility.js'
 import { tether } from './cable.js'
@@ -89,6 +90,7 @@ export function init(s) {
     camera,
     actors,
     blast,
+    crates: crateModels(T, scene),
     gadgets: gadgetModels(T, scene, actors, s.players),
     props: propModels(T, scene),
     decks: deckModels(T, scene, s.activeArena),
@@ -102,7 +104,7 @@ export function init(s) {
   document.querySelector('#views').innerHTML = s.players
     .map(
       (p) =>
-        `<div class="view" style="--pc:${color(p.id)}"><strong></strong><div class="reticle">+</div><small></small><div class="notice"></div><div class="ammo" hidden></div><div class="abilities" hidden></div><canvas hidden aria-hidden="true"></canvas><canvas class="scan" hidden aria-hidden="true"></canvas></div>`,
+        `<div class="view" style="--pc:${color(p.id)}"><strong><span></span><span class="traits" hidden></span></strong><div class="reticle">+</div><small></small><div class="notice"></div><div class="ammo" hidden></div><div class="abilities" hidden></div><div class="trade" hidden></div><canvas hidden aria-hidden="true"></canvas><canvas class="scan" hidden aria-hidden="true"></canvas></div>`,
     )
     .join('')
 }
@@ -110,6 +112,7 @@ export function init(s) {
 function sceneFrame(game, s) {
   const { blast } = game.gfx
   game.gfx.events(game, s.time, s === game ? game.director?.current : (s.cue ?? null))
+  game.gfx.crates(s)
   game.gfx.gadgets(s)
   game.gfx.decks(s.time)
   game.gfx.skyLife(s.time)
@@ -120,9 +123,10 @@ function sceneFrame(game, s) {
     blast.position.set(s.blast.x, s.blast.y, s.blast.z)
     blast.scale.setScalar((0.3 - s.blast.life) * 12)
   }
+  const rules = s.loot ? { ...game, time: Infinity } : s
   game.gfx.loot.forEach(({ mesh, ring }, i) => {
     mesh.visible = ring.visible = s.loot
-      ? s.loot[i] && available({ ...game, time: Infinity }, game.pickups[i])
+      ? s.loot[i] && available(rules, game.pickups[i])
       : available(s, s.pickups[i])
     mesh.rotation.y = s.time * 1.78
     mesh.position.y = game.pickups[i].y + 1.15 + Math.sin(s.time * 3 + i) * 0.15
@@ -240,6 +244,16 @@ export function render(s) {
     if (!clip && scanActive(s, p)) drawScan(scan, s, p, width, height)
     else scan.hidden = true
     el.classList.toggle('killcam', !!clip)
+    crateHint(el.querySelector('.trade'), s, p, clip)
+    const traits = el.querySelector('.traits')
+    traits.hidden = !!(clip || p.dead || p.down || p.out || !p.mods?.length)
+    if (!traits.hidden) {
+      const label = p.mods.map(traitName).join(' · ')
+      if (traits.textContent !== label) {
+        traits.textContent = label
+        traits.style.color = traitColor(p.mods)
+      }
+    }
     const abilities = el.querySelector('.abilities')
     abilities.hidden = !!(clip || p.dead || p.down || p.out)
     if (!abilities.hidden) {
@@ -282,7 +296,8 @@ export function render(s) {
     if (clip) {
       const killer = s.players[clip.index]
       el.style.setProperty('--remaining', (remaining / 1.43) * 100 + '%')
-      el.children[0].textContent = tr('KILLCAM · SICHT P', 'KILLCAM · VIEW P') + (killer.id + 1)
+      el.children[0].firstElementChild.textContent =
+        tr('KILLCAM · SICHT P', 'KILLCAM · VIEW P') + (killer.id + 1)
       el.children[1].style.opacity = 1
       el.children[2].textContent =
         'P' +
@@ -296,7 +311,7 @@ export function render(s) {
       el.classList.remove('dead')
       return
     }
-    el.children[0].textContent =
+    el.children[0].firstElementChild.textContent =
       'P' +
       (p.id + 1) +
       (p.source === 'bot' ? ' BOT' : '') +

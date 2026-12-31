@@ -20,6 +20,7 @@ function draft(s, p) {
 const loadout = [0, 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 function equip(p) {
   const items = loadout.filter((id) => id !== p.weapon)
+  p.mods = []
   p.weapon = items[Math.floor(Math.random() * items.length)]
   p.draw = 0
   p.cool = 0.3
