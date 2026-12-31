@@ -4,10 +4,10 @@ import { stages } from '../src/arsenal.js'
 test('weapon progression and new streets', () => {
   const s = { slots: [0, 1, null, null], sensitivity: 1 }
   start(s)
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < stages.length; i++) {
     const [a, b] = s.players
     Object.assign(a, { x: 0, z: 0, pitch: 0, yaw: 0, immune: 0, cool: 0 })
-    Object.assign(b, { x: 0, z: i === 8 ? -2 : -4, dead: 0, immune: 0 })
+    Object.assign(b, { x: 0, z: i === stages.length - 1 ? -2 : -4, dead: 0, immune: 0 })
     step(
       s,
       0.01,
@@ -90,13 +90,15 @@ test('spawn safety, placement and timed bonuses in both districts', () => {
     }
     expect(min).toBeGreaterThan(9)
     stock(s, free)
-    expect(s.pickups).toHaveLength(18)
+    expect(s.pickups).toHaveLength(21)
+    s.visibility = 1
     for (const item of s.pickups) {
       expect(fit(item.x, item.z, item.y)).toBeTruthy()
       if (item.y > 0) expect(fit(item.x, item.z, item.y - 0.05)).toBe(false)
       const p = { x: item.x, z: item.z, y: item.y }
       collect(s, p, silent)
-      expect(p[bonuses[item.kind].id]).toBeGreaterThan(0)
+      if (bonuses[item.kind].charge) expect(p.echoCharge).toBe(true)
+      else expect(p[bonuses[item.kind].id]).toBeGreaterThan(0)
       expect(item.available).toBe(17)
     }
   }
@@ -107,7 +109,7 @@ test('each last-stage blade pulses every 3–7 game seconds, even with Echo disa
   start(s)
   const [p, q, viewer] = s.players
   const next = (dt) => step(s, dt, () => ({}), silent)
-  for (const target of [p, q]) Object.assign(target, { score: 8, weapon: stages.at(-1) })
+  for (const target of [p, q]) Object.assign(target, { score: stages.length - 1, weapon: stages.at(-1) })
   next(0.02)
   for (const target of [p, q]) {
     expect(target.bladeAt - s.time).toBeGreaterThanOrEqual(3)

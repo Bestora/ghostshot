@@ -1,3 +1,4 @@
+import { rooftops, storefront, paintLanes } from './landmarks.js'
 import { walls, platforms, tunnels, halfSize } from './world.js'
 import { skyline } from './sky.js'
 
@@ -50,18 +51,19 @@ export function city(T, scene, docks) {
     c.fillStyle = '#9389a5'
     c.fillRect(488, i * 32, 3, 14)
   }
+  paintLanes(c, px, halfSize, docks)
   const names = [
-    'ORBIT',
-    'PIXEL',
-    'NOVA',
-    'ECHO',
-    'HOTEL',
-    'RAMEN',
-    'BYTE',
+    'TORII',
+    'SUSHI',
+    'SAKURA',
+    'NEKO',
+    'BENTO',
+    'FUJI',
+    'MOCHI',
     'ARCADE',
-    'METRO',
-    'LUNA',
-    'CLUB',
+    'RAMEN',
+    'MATCHA',
+    'KATANA',
     'CORE',
   ]
   const tint = docks
@@ -251,13 +253,36 @@ export function city(T, scene, docks) {
           face(0, (level + 0.5) * height, v * depth * 0.31, len + 0.07, height - 0.17, 0.08, '#242440')
         face(0, height * (level + 1) - 0.07, 0, len + 0.08, 0.07, depth + 0.08, hue)
       }
+      // A sealed container lock with emissive hazard bars on both sides.
+      for (const side of [-1, 1]) {
+        const v = (side * depth) / 2
+        face(0, 1.1, v, 1.16, 1.16, 0.19, '#13223c')
+        face(0, 1.1, v + side * 0.1, 0.9, 0.09, 0.04, hue)
+        for (const k of [-1, 1]) face(k * 0.28, 1.1, v + side * 0.1, 0.11, 0.86, 0.06, hue)
+        for (let j = 0; j < 3; j++)
+          face(-0.43 + j * 0.34, 0.32, v + side * 0.08, 0.21, 0.13, 0.042, '#ffcc42')
+      }
       return
     }
     if (!high) {
       for (const q of [-1, 1])
         for (const k of [-1, 1])
           add(x + q * (w / 2 - 0.1), h / 2, z + k * (d / 2 - 0.1), 0.26, h + 0.05, 0.26, '#211934')
-      for (let j = 0; j < 4; j++) add(x, 1.1 + j * 0.14, z, w + 0.025, 0.07, d + 0.025, '#241736')
+      const face = aligned(x, z, w >= d)
+      const depth = Math.min(w, d)
+      // Drink machines with glowing bottle displays at the street corners.
+      for (const dir of [-1, 1]) {
+        const v = dir * depth * 0.5
+        face(0, 1.02, v, 1.57, 1.77, 0.16, '#251637')
+        face(0, 1.32, v + dir * 0.09, 1.34, 0.83, 0.08, '#315080')
+        for (let j = 0; j < 5; j++) {
+          face(-0.5 + j * 0.25, 1.48, v + dir * 0.15, 0.15, 0.3, 0.07, tint[(i + j) % 5])
+          face(-0.5 + j * 0.25, 1.1, v + dir * 0.15, 0.15, 0.24, 0.07, tint[(i + j + 2) % 5])
+        }
+        face(0.47, 0.77, v + dir * 0.1, 0.27, 0.12, 0.08, hue)
+        face(-0.1, 0.42, v + dir * 0.09, 0.94, 0.18, 0.07, '#110e2a')
+        face(-0.1, 0.5, v + dir * 0.13, 0.94, 0.04, 0.05, '#b389ee')
+      }
       return
     }
     add(x, 2.7, z, w + 0.21, 0.22, d + 0.21, '#14122c')
@@ -271,8 +296,11 @@ export function city(T, scene, docks) {
           if (axis) add(x + side * (w / 2 + v), y, z + u, e, b, a, col)
           else add(x + u, y, z + side * (d / 2 + v), a, b, e, col)
         }
+        const detailed = !rim && len >= 3 && side * (axis ? x : z) < 0
+        const shrine = detailed && !docks && [4, 7, 9].includes(i)
+        if (detailed) storefront(face, len, h, shrine ? 0 : 1 + (i % 2), hue, docks)
         for (let u = -len / 2 + 0.5; u < len / 2; u += 0.93) {
-          for (let y = 3.36; y < h - 0.37; y += 0.86) {
+          for (let y = shrine ? 5.3 : 3.36; y < h - 0.37; y += 0.86) {
             face(
               u,
               y,
@@ -284,10 +312,11 @@ export function city(T, scene, docks) {
             )
           }
         }
-        for (let u = -len / 2 + 0.08; u < len / 2; u += 3.8) {
-          face(u, 1.35, 0.04, 0.19, 2.7, 0.18, '#181231')
-          face(u, 1.63, 0.133, 0.085, 1.32, 0.022, hue)
-        }
+        if (!detailed)
+          for (let u = -len / 2 + 0.08; u < len / 2; u += 3.8) {
+            face(u, 1.35, 0.04, 0.19, 2.7, 0.18, '#181231')
+            face(u, 1.63, 0.133, 0.085, 1.32, 0.022, hue)
+          }
         const word = rim
           ? ['WEST', 'OST', 'NORD', 'SÜD'][i]
           : type === 'gantry'
@@ -299,24 +328,26 @@ export function city(T, scene, docks) {
                 : names[(i - 4) % names.length]
         if (len >= 2.7) {
           const rotation = axis ? (side * Math.PI) / 2 : side > 0 ? 0 : Math.PI
-          const width = Math.min(len - 0.5, 4.2)
+          const width = Math.min(len - 0.5, detailed ? 3.1 : 4.2)
+          const mount = detailed ? 0.27 : 0.17
           sign(
-            x + (axis ? side * (w / 2 + 0.17) : 0),
-            2.09,
-            z + (axis ? 0 : side * (d / 2 + 0.17)),
+            x + (axis ? side * (w / 2 + mount) : 0),
+            shrine ? 4.59 : detailed && docks ? 3.13 : 2.09,
+            z + (axis ? 0 : side * (d / 2 + mount)),
             rotation,
             width,
             width / 4,
             word,
             hue,
           )
-          for (let j = 0; j < 6; j++)
-            face(0, 0.48 + j * 0.18, 0.02, Math.min(2, len - 0.8), 0.12, 0.06, '#201936')
+          if (!detailed)
+            for (let j = 0; j < 6; j++)
+              face(0, 0.48 + j * 0.18, 0.02, Math.min(2, len - 0.8), 0.12, 0.06, '#201936')
         }
       }
     }
     if (type) landmark(type, x, z, h)
-    else if (!rim && h >= 7) {
+    else if (!rim && h >= 7 && !(docks ? [7, 12] : [4, 7, 9]).includes(i)) {
       add(x, h + 0.22, z, w * 0.64, 0.6, d * 0.63, '#181328')
       add(x, h + 1.6, z, 0.065, 2.8, 0.065, '#1b112a')
       add(x, h + 3, z, 0.15, 0.22, 0.15, '#ff496a')
@@ -351,6 +382,7 @@ export function city(T, scene, docks) {
     }
   }
   tunnels.forEach(passage)
+  rooftops(add, docks)
   // Distant towers beyond the playable streets.
   for (let i = 0; i < 62; i++) {
     const angle = (i * 2 * Math.PI) / 62,
@@ -358,9 +390,9 @@ export function city(T, scene, docks) {
     const x = r * Math.cos(angle),
       z = r * Math.sin(angle),
       h = 7 + rand() * 19
-    add(x, h / 2, z, 3.8, h, 3.8, '#251a48')
+    add(x, h / 2, z, 3.8, h, 3.8, docks ? '#0c2942' : '#251a48')
     for (let j = 6; j < h; j += 1.24)
-      add(x, j, z, 3.85, 0.13, 3.85, rand() > 0.7 ? tint[i % 5] : '#533778')
+      add(x, j, z, 3.85, 0.13, 3.85, rand() > 0.7 ? tint[i % 5] : docks ? '#215571' : '#533778')
     add(x, h + 0.4, z, 0.15, 1, 0.15, '#fa6385')
   }
   const ground = new T.Mesh(

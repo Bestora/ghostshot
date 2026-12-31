@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id)
 export function stopRoundAudio(s) {
+  $('toast').hidden = true
   s.music?.pause()
   for (const pool of Object.values(s.clips || {})) {
     for (const clip of pool) {
@@ -29,7 +30,8 @@ export function sound(s, key) {
         .then(() => {
           $('toast').hidden = true
         })
-        .catch(() => {
+        .catch((error) => {
+          if (s.mode === 'end' || error.name === 'AbortError') return
           $('toast').textContent = 'Für Ton einmal ins Fenster klicken'
           $('toast').hidden = false
         })

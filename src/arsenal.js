@@ -9,10 +9,23 @@ export const arsenal = [
   { name: 'Bogen', delay: 0.31, range: 55, speed: 14, gravity: 10, bow: true },
   { name: 'Diskus', delay: 0.59, range: 55, speed: 21, bounces: 3 },
   { name: 'Granate', delay: 1.23, range: 35, speed: 15, gravity: 15, blast: 2.95 },
+  { name: 'Schwarm', delay: 1.04, range: 32, speed: 14, swarm: true },
+  { name: 'Prisma', delay: 0.93, range: 42, speed: 26, prism: true },
+  { name: 'Säge', delay: 1.12, range: 30, speed: 19, saw: true },
+  { name: 'Doppelhelix', delay: 0.46, range: 33, speed: 24, helix: true },
+  { name: 'Flipper', delay: 0.84, range: 53, speed: 17, bounces: 6, flipper: true },
+  { name: 'Komet', delay: 1.38, range: 42, speed: 18, gravity: 12, blast: 3.75, comet: true },
 ]
-export const stages = [4, 2, 7, 3, 1, 8, 6, 0, 5]
+export const stages = [4, 9, 14, 2, 10, 13, 12, 7, 3, 1, 8, 11, 6, 0, 5]
+
+// Keep existing scores, equipped weapons, pending shots and the original finish line.
+export function updateStages(s) {
+  if (s.gunGame && s.goal === 9 && !s.stages) s.stages = [4, 9, 14, 10, 12, 13, 11, 0, 5]
+}
+
 export function enableGunGame(s) {
   s.gunGame = true
+  s.stages = stages
   s.goal = stages.length
   for (const p of s.players) {
     p.weapon = stages[Math.min(stages.length - 1, p.score)]

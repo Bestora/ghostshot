@@ -18,7 +18,17 @@ export const bonuses = [
     color: '#ffbb4a',
     symbol: ['0010100', '0110110', '1100011', '0010100', '0110110', '1100011', '1000001'],
   },
+  {
+    id: 'echoCharge',
+    name: 'ECHO GELADEN',
+    color: '#e87bff',
+    symbol: ['0000000', '0011100', '0100010', '1001001', '0100010', '0011100', '0000000'],
+    charge: true,
+  },
 ]
+export function available(s, item) {
+  return item.available <= s.time && (!bonuses[item.kind].charge || s.visibility === 1)
+}
 // The last three items in each district sit on bridge decks or tunnel roofs.
 const outerRoutes = [
   [
@@ -56,6 +66,17 @@ export function stock(s, free, previous = []) {
     [3, -16],
     [-16, -16],
     ...outerRoutes[s.activeArena || 0],
+    ...(s.activeArena
+      ? [
+          [-11, -7],
+          [12, -9],
+          [0, 9],
+        ]
+      : [
+          [-5, -5],
+          [12, 4],
+          [-3, 10],
+        ]),
   ]
   s.pickups = coords
     .map(([x, z, y = 0], i) => {
@@ -65,7 +86,13 @@ export function stock(s, free, previous = []) {
             v = z + Math.round(d * Math.sin((a * Math.PI) / 4))
           if (Math.max(Math.abs(u), Math.abs(v)) > halfSize - 1) continue
           if (y === 0 ? free(u, v) : fit(u, v, y) && !fit(u, v, y - 0.05))
-            return { x: u, y, z: v, kind: i % 3, available: previous[i]?.available ?? 0 }
+            return {
+              x: u,
+              y,
+              z: v,
+              kind: i >= coords.length - 3 ? 3 : i % 3,
+              available: previous[i]?.available ?? 0,
+            }
         }
     })
     .filter(Boolean)
@@ -75,13 +102,15 @@ export function collect(s, p, sound) {
     if (
       p.y < item.y - 0.25 ||
       p.y > item.y + 1.8 ||
-      item.available > s.time ||
+      !available(s, item) ||
       Math.hypot(p.x - item.x, p.z - item.z) > 1.15
     )
       continue
     const bonus = bonuses[item.kind]
+    if (bonus.charge && p.echoCharge) continue
     item.available = s.time + 17
-    p[bonus.id] = s.time + (bonus.id === 'shield' ? 14 : 8)
+    if (bonus.charge) p.echoCharge = true
+    else p[bonus.id] = s.time + (bonus.id === 'shield' ? 14 : 8)
     p.pickup = bonus.name
     p.got = s.time
     sound('join')

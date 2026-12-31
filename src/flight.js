@@ -1,3 +1,4 @@
+import { wildProjectile, wildTrail } from './wildFlight.js'
 import { arsenal } from './arsenal.js'
 import { cast, solids } from './world.js'
 import { palette } from './art.js'
@@ -5,10 +6,16 @@ import { palette } from './art.js'
 export function shoot(s, p, draw) {
   const gun = arsenal[p.weapon]
   const speed = gun.speed + (gun.bow ? draw * 29 : 0)
-  const pitch = p.pitch + (p.weapon === 8 ? 0.28 : 0)
-  for (let i = 0; i < (gun.pellets || 1); i++) {
+  const pitch = p.pitch + (p.weapon === 8 ? 0.28 : gun.comet ? 0.16 : 0)
+  const count = gun.swarm ? 3 : gun.helix ? 2 : gun.pellets || 1
+  for (let i = 0; i < count; i++) {
     const angle =
-      p.yaw + (gun.pellets ? (i / 3 - 1) * gun.spread : (Math.random() - 0.5) * (gun.spread || 0))
+      p.yaw +
+      (gun.swarm
+        ? (i - 1) * 0.195
+        : gun.pellets
+          ? (i / 3 - 1) * gun.spread
+          : (Math.random() - 0.5) * (gun.spread || 0))
     const vx = Math.sin(angle) * speed * Math.cos(pitch),
       vz = -Math.cos(angle) * speed * Math.cos(pitch)
     s.shots.push({
@@ -22,6 +29,7 @@ export function shoot(s, p, draw) {
       id: p.id,
       remaining: gun.range,
       bounces: gun.bounces || 0,
+      strand: gun.helix ? 2 * i - 1 : 0,
     })
   }
 }
@@ -71,52 +79,187 @@ function detonate(s, r, owner, gun, score, sound) {
   }
 }
 
-export function fly(s, dt, score, sound) {
-  s.traces = s.traces.filter((t) => (t.life -= dt) > 0)
-  if (s.blast) s.blast.life -= dt
-  for (const r of s.shots) {
-    const owner = s.players.find((o) => o.id === r.id),
-      gun = arsenal[r.weapon]
-    if (!owner || (s.gunGame && owner.weapon !== r.weapon)) {
-      r.remaining = 0
+// The three seekers have individual lock cones. A wall, immunity or moving
+// out of the cone breaks the lock without giving away a target through cover.
+function seek(s, r, owner, dt) {
+  let nearest = 14
+  let target
+  for (const p of s.players) {
+    if (p === owner || p.dead || p.immune) continue
+    const x = p.x - r.x,
+      z = p.z - r.z,
+      y = p.y + 1 - r.y
+    const d = Math.hypot(x, y, z)
+    if (d < 0.01 || d >= nearest || x * r.vx + y * r.vy + z * r.vz < 0.86 * arsenal[r.weapon].speed * d)
       continue
+    if (cast(r, x, z, 1, y, r.y) < 1) continue
+    nearest = d
+    target = p
+  }
+  if (!target) return
+  const speed = arsenal[r.weapon].speed
+  const blend = 1 - Math.exp(-4.4 * dt)
+  const k = (speed * blend) / nearest
+  r.vx = (1 - blend) * r.vx + (target.x - r.x) * k
+  r.vy = (1 - blend) * r.vy + (target.y + 1 - r.y) * k
+  r.vz = (1 - blend) * r.vz + (target.z - r.z) * k
+  accelerate(r, speed / Math.hypot(r.vx, r.vy, r.vz))
+}
+
+function accelerate(r, factor) {
+  r.vx *= factor
+  r.vy *= factor
+  r.vz *= factor
+}
+
+// Offset the ray around its original axis, in its local right/up plane.
+function helix(r, d) {
+  const phase = d * 1.4
+  const radius = r.strand * Math.min(0.48, d * 0.3)
+  const side = radius * Math.cos(phase)
+  const up = radius * Math.sin(phase)
+  const flat = Math.hypot(r.vx, r.vz),
+    v = Math.hypot(flat, r.vy)
+  return {
+    x: (-r.vz * side - (r.vx * r.vy * up) / v) / flat,
+    z: (r.vx * side - (r.vz * r.vy * up) / v) / flat,
+    y: (up * flat) / v,
+  }
+}
+
+function refract(s, r, timeLeft) {
+  for (let i = -2; i <= 2; i++) {
+    const turn = i * 0.145,
+      c = Math.cos(turn),
+      d = Math.sin(turn)
+    s.shots.push({ ...r, vx: r.vx * c - r.vz * d, vz: r.vz * c + r.vx * d, shard: i + 2, timeLeft })
+  }
+  r.remaining = 0
+}
+
+const splitAt = 3.2
+const returnAt = 12
+
+// A curved or bouncing flight can use several line segments during one frame.
+// Each segment is tested against the world and the players before continuing.
+function advance(s, r, owner, gun, time, score, sound) {
+  while (time > 1e-7 && r.remaining > 0.001) {
+    const traveled = gun.range - r.remaining
+    if (gun.swarm) seek(s, r, owner, time)
+    if (r.returning) {
+      const x = owner.x - r.x,
+        y = owner.y + 1.35 - r.y,
+        z = owner.z - r.z
+      const d = Math.hypot(x, y, z)
+      if (d < 0.35 || owner.dead) {
+        r.remaining = 0
+        return
+      }
+      r.vx = (x * gun.speed) / d
+      r.vy = (y * gun.speed) / d
+      r.vz = (z * gun.speed) / d
+      time = Math.min(time, d / gun.speed)
     }
-    const speed = Math.hypot(r.vx, r.vz)
-    const interval = Math.min(dt * s.speed, r.remaining / speed)
-    const dx = r.vx / speed,
-      dz = r.vz / speed
-    r.vy -= (gun.gravity || 0) * interval * 0.5
-    const dy = r.vy / speed
-    const distance = interval * speed
-    const wall = cast(r, dx, dz, distance + 0.1, dy, r.y)
-    const stop = wall <= distance + 0.005
-    const end = stop ? Math.max(0, wall - 0.022) : distance
-    const origin = { x: r.x, y: r.y, z: r.z }
-    let hit
-    const steps = Math.max(1, Math.ceil((end * Math.hypot(1, dy)) / 0.34))
+    const speed = gun.helix || gun.swarm || r.returning ? gun.speed : Math.hypot(r.vx, r.vz)
+    let distance = Math.min(r.remaining, time * speed)
+    if (gun.prism && r.shard == null) distance = Math.min(distance, splitAt - traveled)
+    if (gun.saw && !r.returning) distance = Math.min(distance, returnAt - traveled)
+    if (gun.helix) distance = Math.min(distance, 0.55)
+    const interval = distance / speed
+    let x = r.vx * interval,
+      z = r.vz * interval,
+      y = (r.vy - (gun.gravity || 0) * interval * 0.5) * interval
+    if (gun.helix) {
+      const a = helix(r, traveled),
+        b = helix(r, traveled + distance)
+      x += b.x - a.x
+      z += b.z - a.z
+      y += b.y - a.y
+    }
+    // cast accepts a parametric segment. This includes nearly vertical return flights.
+    const wall = cast(r, x, z, 1.001, y, r.y)
+    const stop = wall <= 1
+    const length = Math.hypot(x, y, z)
+    const fraction = stop ? Math.max(0, wall - 0.022 / Math.max(0.022, length)) : 1
+    const steps = Math.max(1, Math.ceil((length * fraction) / 0.34))
+    // Skip the muzzle end of a new trail to keep the owner's camera clear.
+    const near = Math.max(0, 0.9 - traveled) / Math.max(distance, 1e-6)
+    const origin = { x: r.x + x * near, y: r.y + y * near, z: r.z + z * near }
+    let hit,
+      completed = fraction
     for (let i = 0; i < steps; i++) {
-      r.x += (dx * end) / steps
-      r.z += (dz * end) / steps
-      r.y += (dy * end) / steps
+      r.x += (x * fraction) / steps
+      r.y += (y * fraction) / steps
+      r.z += (z * fraction) / steps
       hit = collide(s, r, owner, gun)
-      if (hit) break
+      if (hit) {
+        completed *= (i + 1) / steps
+        break
+      }
     }
-    r.vy -= (gun.gravity || 0) * interval * 0.5
-    r.remaining -= distance
-    const life = gun.rocket ? 0.58 : gun.pellets ? 0.24 : 0.42
-    s.traces.push({ ...origin, id: r.id, tx: r.x, ty: r.y, tz: r.z, life, max: life, weapon: r.weapon })
-    if (!hit && stop && r.bounces > 0) {
-      reflect(r)
-      r.bounces--
-      continue
+    if (r.returning && Math.hypot(owner.x - r.x, owner.y + 1.35 - r.y, owner.z - r.z) < 0.7 && !hit) {
+      r.remaining = 0
+      return
     }
-    if (!hit && !stop && r.remaining > 0.001) continue
+    const used = Math.min(1, wall)
+    time -= interval * used
+    r.vy -= (gun.gravity || 0) * interval * used
+    r.remaining -= distance * used
+    const life = gun.rocket || gun.comet ? 0.58 : gun.pellets || gun.swarm || gun.prism ? 0.28 : 0.42
+    if (completed > near)
+      s.traces.push({
+        ...origin,
+        id: r.id,
+        tx: r.x,
+        ty: r.y,
+        tz: r.z,
+        life,
+        max: life,
+        weapon: r.weapon,
+        shard: r.shard,
+        strand: r.strand,
+        returning: r.returning,
+      })
+    if (!hit && r.remaining > 0.001) {
+      if (gun.saw && !r.returning && (stop || traveled + distance >= returnAt - 1e-6)) {
+        r.returning = true
+        continue
+      }
+      if (stop && r.bounces > 0) {
+        reflect(r)
+        if (gun.flipper) accelerate(r, 1.18)
+        r.bounces--
+        continue
+      }
+      if (!stop && gun.prism && r.shard == null && traveled + distance >= splitAt - 1e-6) {
+        refract(s, r, time)
+        return
+      }
+      if (!stop) continue
+    }
     r.remaining = 0
     if (gun.blast) detonate(s, r, owner, gun, score, sound)
     else if (hit) {
       score(s, owner, hit)
       sound('hit')
     }
+    return
+  }
+}
+
+export function fly(s, dt, score, sound) {
+  s.traces = s.traces.filter((t) => (t.life -= dt) > 0)
+  if (s.blast) s.blast.life -= dt
+  // A prism appends its fragments during this pass. They inherit the unused time.
+  for (const r of s.shots) {
+    const owner = s.players.find((o) => o.id === r.id)
+    if (!owner || (s.gunGame && owner.weapon !== r.weapon)) {
+      r.remaining = 0
+      continue
+    }
+    const time = r.timeLeft ?? dt * s.speed
+    r.timeLeft = undefined
+    advance(s, r, owner, arsenal[r.weapon], time, score, sound)
     if (s.mode === 'end') return
   }
   s.shots = s.shots.filter((r) => r.remaining > 0.001)
@@ -140,21 +283,17 @@ export function flightMeshes(T, scene) {
   }
   return (s) => {
     mesh.count = 0
-    for (const t of s.traces) {
-      const frac = t.life / t.max,
-        gun = arsenal[t.weapon]
-      const w = (gun.rocket ? 0.16 : gun.pellets ? 0.035 : 0.078) * Math.sqrt(frac)
-      bar(t.x, t.y, t.z, t.tx, t.ty, t.tz, w, w, palette[t.id][0], frac)
-    }
     for (const r of s.shots) {
       const gun = arsenal[r.weapon],
         col = palette[r.id][0]
+      if (gun.range - r.remaining < (gun.comet || gun.rocket ? 1.65 : 0.9)) continue
       const v = Math.hypot(r.vx, r.vy, r.vz)
       const dx = r.vx / v,
         dy = r.vy / v,
         dz = r.vz / v
       const stem = (a, b, w, h, c) =>
         bar(r.x - dx * a, r.y - dy * a, r.z - dz * a, r.x - dx * b, r.y - dy * b, r.z - dz * b, w, h, c)
+      if (wildProjectile(r, gun, col, s.time, stem, bar)) continue
       if (gun.rocket) {
         stem(-0.37, -0.1, 0.19, 0.19, '#fff2a1')
         stem(-0.1, 0.42, 0.29, 0.29, col)
@@ -174,6 +313,13 @@ export function flightMeshes(T, scene) {
         const size = gun.pellets ? 0.09 : 0.15
         stem(-0.24, 0.23, size, size, '#fff9ec')
       }
+    }
+    for (const t of s.traces) {
+      const frac = t.life / t.max,
+        gun = arsenal[t.weapon]
+      if (wildTrail(t, gun, palette[t.id][0], frac, bar)) continue
+      const w = (gun.rocket ? 0.16 : gun.pellets ? 0.035 : 0.078) * Math.sqrt(frac)
+      bar(t.x, t.y, t.z, t.tx, t.ty, t.tz, w, w, palette[t.id][0], frac)
     }
     mesh.instanceMatrix.needsUpdate = true
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true

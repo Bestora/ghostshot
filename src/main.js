@@ -1,10 +1,12 @@
 import { sound, stopRoundAudio } from './audio.js'
+import { beginHistory, recordPaths, recordFilm } from './history.js'
+import { closeRecap, prepareRecap, drawRecap } from './recap.js'
 import { impactDuration } from './impact.js'
 import '@fontsource/press-start-2p/latin.css'
 import '@fontsource/space-grotesk/latin-700.css'
 import './style.css'
 import { logo, ghost, palette } from './art.js'
-import { enableGunGame } from './arsenal.js'
+import { enableGunGame, updateStages } from './arsenal.js'
 import { stock } from './pickups.js'
 import { configure, districts } from './world.js'
 import { start, step, moveToStreet, free } from './sim.js'
@@ -83,8 +85,10 @@ function menu(s, title, content) {
   } else focusLobby(s)
 }
 function begin(s) {
+  closeRecap(s)
   if (s.slots.every((x) => x === null || x === 'bot')) s.slots[0] = 'keys'
   start(s)
+  beginHistory(s)
   sound(s)
   init(s)
   lobby(s)
@@ -126,6 +130,8 @@ function pause(s) {
   if (missing.length) $('panel').scrollTop = 0
 }
 function home(s) {
+  closeRecap(s)
+  s.history = s.film = null
   document.exitPointerLock?.()
   s.mode = 'lobby'
   sound(s)
@@ -136,6 +142,11 @@ function home(s) {
 }
 function action(s, id, button, delta = 1) {
   if (s.mode === 'end' && performance.now() < s.unlock) return
+  if (id === 'review' && s.recap) {
+    s.recap.start = performance.now()
+    s.recap.done = null
+    return
+  }
   sound(s, 'click')
   if (id === 'home' || (id === 'back' && s.mode === 'end')) return home(s)
   if (id === 'back') {
@@ -216,7 +227,7 @@ function action(s, id, button, delta = 1) {
       'Spielregeln',
       '<p>Schau auf die anderen Bildschirme. Leuchtschilder und Schussspuren verraten, wo die anderen stehen.</p><p><strong>Gun Game</strong> · Steige pro Treffer eine Waffe weiter auf. Ein Treffer mit der Klinge gewinnt die Runde. Wer die Klinge hat, wird alle drei bis sieben Sekunden für eine halbe Sekunde sichtbar. Das gilt auch bei „Unsichtbar“.</p><p><strong>Jeder gegen jeden</strong> · Wechsle frei mit Y. Wer zuerst ' +
         (s.scoreLimit || 5) +
-        ' Punkte hat, gewinnt.</p><p><strong>Sicht</strong> · Echo zeigt Schützen kurz. Mit LB enttarnst du dich und Gegner in deinem Blickfeld. „Unsichtbar“ schaltet Echo und das Aufblitzen beim Feuern ab. Sichtbar zeigt alle Geister.</p><p>Grün gibt Turbo, Gelb Schnellfeuer und Blau einen Schild. Nach dem Wiedereinstieg schützt dich ein Schild für drei Sekunden oder bis du feuerst.</p>',
+        ' Punkte hat, gewinnt.</p><p><strong>Sicht</strong> · Echo zeigt Schützen kurz. Mit LB enttarnst du dich und Gegner in deinem Blickfeld. Bei „Unsichtbar“ zeigt dich ein Schuss nicht. Sammle ein violettes Auge ein und drücke LB für ein einmaliges Echo. Nur du siehst Gegner für 1,4 Sekunden. Sichtbar zeigt alle Geister.</p><p>Grün gibt Turbo, Gelb Schnellfeuer und Blau einen Schild. Nach dem Wiedereinstieg schützt dich ein Schild für drei Sekunden oder bis du feuerst.</p>',
     )
   if (id === 'devices' && s.denied) {
     menu(
@@ -230,7 +241,7 @@ function action(s, id, button, delta = 1) {
     menu(
       s,
       'Steuerung',
-      '<p><strong>Menüs</strong> · Steuerkreuz oder linker Stick navigieren. A wählt aus, B geht zurück. Links und rechts ändern Werte. Mit dem rechten Stick scrollen.</p><p><strong>Lobby</strong> · A beitreten, B verlassen, X Modus, Y Karte. Auf „Spiel starten“ ändern links und rechts den Look. Mit A auf einem freien Platz einen Bot hinzufügen oder wieder entfernen. ☰ startet die Runde.</p><p><strong>Xbox</strong> · Linker Stick läuft, rechter zielt. RT feuert, LT zoomt mit der Lanze. Für den Bogen RT halten und zum Schießen loslassen. LB löst ein Echo aus. Menü pausiert.</p><p><strong>Wallrun</strong> · Mit A seitlich an eine Wand springen, daran entlanglaufen und mit A abstoßen.</p><p><strong>Pause</strong> · X schaltet die Sicht um, Y ändert das Projektiltempo und RB schaltet Impact Frames um.</p><p><strong>Solo</strong> · WASD, Maus oder Pfeiltasten, Klick oder F, Leertaste, Q für Echo, E für Waffenwechsel, P für Pause.</p>',
+      '<p><strong>Menüs</strong> · Steuerkreuz oder linker Stick navigieren. A wählt aus, B geht zurück. Links und rechts ändern Werte. Mit dem rechten Stick scrollen.</p><p><strong>Lobby</strong> · A beitreten, B verlassen, X Modus, Y Karte. Auf „Spiel starten“ ändern links und rechts den Look. Mit A auf einem freien Platz einen Bot hinzufügen oder wieder entfernen. ☰ startet die Runde.</p><p><strong>Xbox</strong> · Linker Stick läuft, rechter zielt. RT feuert, LT zoomt mit der Lanze. Für den Bogen RT halten und zum Schießen loslassen. LB löst ein Echo aus. Menü pausiert.</p><p><strong>Karten</strong> · In Neon City katapultiert dich A von einem goldenen Ring nach oben. In Cyberdocks versetzt dich X zum gleichfarbigen Portal. Sammle bei „Unsichtbar“ violette Augen für LB.</p><p><strong>Wallrun</strong> · Mit A seitlich an eine Wand springen, daran entlanglaufen und mit A abstoßen.</p><p><strong>Pause</strong> · X schaltet die Sicht um, Y ändert das Projektiltempo und RB schaltet Impact Frames um.</p><p><strong>Solo</strong> · WASD, Maus oder Pfeiltasten, Klick oder F, Leertaste, Q für Echo, E für Waffenwechsel, P für Pause.</p>',
     )
   const data = button?.dataset
   if (data?.slot !== undefined || data?.id !== undefined) {
@@ -329,6 +340,7 @@ function lobbyPad(s, id, joined, press, move) {
 }
 
 function panelPad(s, id, joined, press, move) {
+  if (s.mode === 'end' && press(2)) return action(s, 'review')
   if (s.mode === 'pause' && press(0) && joined < 0) {
     const p = s.players.find((p) => typeof p.source === 'number' && !s.pads.has(p.source))
     if (p) {
@@ -379,6 +391,7 @@ function poll(s, dt) {
     const press = (i) => buttons[i] && !old?.buttons[i]
     const state = { buttons, axes: pad.axes }
     // Holding A to confirm a menu must never also jump in the first gameplay frame.
+    state.blockWarp = buttons[2] && (scope !== 'play' || old?.blockWarp)
     state.blockJump = buttons[0] && (scope !== 'play' || old?.blockJump)
     const locked = s.mode === 'end' && performance.now() < s.unlock
     const move = direction(state, old, s.mode === 'play' || locked ? null : scope)
@@ -413,6 +426,7 @@ function controls(s, p) {
       turn: k('ArrowRight') - k('ArrowLeft'),
       look: k('ArrowUp') - k('ArrowDown'),
       echo: k('KeyQ'),
+      warp: k('KeyX'),
       zoom: k('ShiftLeft'),
       switch: k('KeyE'),
       fire: k('KeyF') || s.fire,
@@ -433,6 +447,7 @@ function controls(s, p) {
     fire: pad.buttons[7],
     jump: pad.buttons[0] && !pad.blockJump,
     echo: pad.buttons[4],
+    warp: pad.buttons[2] && !pad.blockWarp,
   }
 }
 export function mount(s) {
@@ -474,6 +489,8 @@ export function mount(s) {
     if (s.gunGame && ['play', 'pause'].includes(s.mode)) enableGunGame(s)
     for (const p of s.players || []) p.draw = 0
   }
+  updateStages(s)
+  if (!s.history && (s.mode === 'play' || s.mode === 'pause')) beginHistory(s)
   logo($('logo'))
   skyline($('sky'))
   lobby(s)
@@ -484,6 +501,7 @@ export function mount(s) {
     render(s)
   }
   if (s.mode === 'pause') pause(s)
+  if (s.mode === 'end' && s.history) prepareRecap(s)
 }
 function winLock(s) {
   const left = Math.max(0, Math.ceil((s.unlock - performance.now()) / 1000))
@@ -497,7 +515,10 @@ function winLock(s) {
   }
 }
 export function frame(s, dt) {
-  if (s.mode === 'end') winLock(s)
+  if (s.mode === 'end') {
+    winLock(s)
+    drawRecap(s)
+  }
   if (s.panel === 'Einstellungen' && !$('impact')) {
     // Migrate an already-open settings dialog on a live update.
     $('speed')?.insertAdjacentHTML('afterend', optionButton(s, 'impact'))
@@ -515,6 +536,8 @@ export function frame(s, dt) {
       (p) => controls(s, p),
       (key) => sound(s, key),
     )
+    recordPaths(s)
+    recordFilm(s)
     if (s.mode === 'end') stopRoundAudio(s)
     render(s)
     if (s.mode === 'end') {
@@ -537,8 +560,10 @@ export function frame(s, dt) {
               p.score +
               '</p>',
           )
-          .join('') + '<p id="countdown"></p><button id="again">Revanche</button>',
+          .join('') +
+          '<p id="countdown"></p><button id="review">X · Wiederholung</button><button id="again">Revanche</button>',
       )
+      prepareRecap(s)
       // Start the full lock after drawing the final hit, even on a slow GPU.
       if (s.impact)
         $('shade').animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], impactDuration)

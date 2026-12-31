@@ -1,3 +1,4 @@
+import { usePlate } from './routes.js'
 import { shoot, fly } from './flight.js'
 import { stock, collect } from './pickups.js'
 import { arsenal, stages, enableGunGame } from './arsenal.js'
@@ -41,6 +42,8 @@ export function spawn(i) {
     usedWall: 0,
     draw: 0,
     jumpHeld: false,
+    warpUntil: 0,
+    warpHeld: false,
     roll: 0,
     lock: 0,
     bladeAt: null,
@@ -88,6 +91,7 @@ function bladePulse(s, p) {
 export function visibleTo(s, viewer, other) {
   if (viewer === other || other.dead) return false
   if (s.visibility === 2 || s.time < other.revealedUntil) return true
+  if (s.visibility === 1) return viewer.pulse > 0
   return !s.visibility && (s.time - other.lastFire < 0.31 || viewer.pulse > 5.6 || other.pulse > 5.6)
 }
 export function respawn(p, players) {
@@ -170,6 +174,7 @@ export function step(s, dt, controls, sound) {
       p.cool = 0.22
     }
     p.switching = a.switch
+    usePlate(s, p, a, sound)
     p.zoom = a.zoom && arsenal[p.weapon].scope
     p.yaw += (a.turn || 0) * dt * 3.1 * s.sensitivity * (p.zoom ? 0.4 : 1)
     p.pitch = Math.max(-0.85, Math.min(0.85, p.pitch + (a.look || 0) * dt * 2 * s.sensitivity))
@@ -180,10 +185,13 @@ export function step(s, dt, controls, sound) {
     p.cool = Math.max(0, p.cool - dt)
     p.immune = Math.max(0, p.immune - dt)
     p.pulse = Math.max(0, p.pulse - dt)
-    if (!s.visibility && a.echo && !p.pulse) {
-      p.pulse = 7
+    const scan = s.visibility === 1 && p.echoCharge && !p.echoHeld
+    if (a.echo && !p.pulse && (!s.visibility || scan)) {
+      p.pulse = scan ? 1.4 : 7
+      if (scan) p.echoCharge = false
       sound('echo')
     }
+    p.echoHeld = !!a.echo
     if (p.cool) continue
     const gun = arsenal[p.weapon]
     if (gun.bow && a.fire) {
@@ -230,6 +238,7 @@ function score(s, p, target) {
   }
   target.dead = 1.6
   target.killer = p.id
+  target.lethalWeapon = p.weapon
   p.hit = s.time
   if (s.impact) {
     p.impactAt = target.impactAt = s.time
@@ -242,7 +251,7 @@ function score(s, p, target) {
     return
   }
   if (s.gunGame) {
-    p.weapon = stages[p.score]
+    p.weapon = s.stages[p.score]
     p.cool = 0.38
   }
 }

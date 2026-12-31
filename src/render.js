@@ -1,9 +1,13 @@
+import { playback } from './history.js'
 import { flightMeshes } from './flight.js'
 import { visibleTo } from './sim.js'
 import { showImpact } from './impact.js'
-import { pickupModels, bonuses } from './pickups.js'
+import { pickupModels, bonuses, available } from './pickups.js'
+import { plateHint, routeLights } from './routes.js'
+import { wildModel, animateWild } from './wildModels.js'
 import * as T from 'three'
 import { city } from './city.js'
+import { skyLife } from './skyLife.js'
 import { arsenal, blaster } from './arsenal.js'
 import { palette, ghost } from './art.js'
 const color = (i) => palette[i][0]
@@ -53,7 +57,7 @@ export function init(s) {
     spirit.scale.set(2.45, 2.15, 1)
     scene.add(spirit)
     const guns = arsenal.map((_, id) => {
-      const gun = blaster(T, box, id, color(p.id), palette[p.id][2])
+      const gun = (id < 9 ? blaster : wildModel)(T, box, id, color(p.id), palette[p.id][2])
       camera.add(gun)
       return gun
     })
@@ -65,6 +69,8 @@ export function init(s) {
     camera,
     actors,
     blast,
+    skyLife: skyLife(T, scene, s.activeArena),
+    routes: routeLights(T, scene, s.activeArena),
     flight: flightMeshes(T, scene),
     loot: pickupModels(T, scene, s.pickups),
   }
@@ -75,23 +81,95 @@ export function init(s) {
     )
     .join('')
 }
-export function render(s) {
-  const { scene, camera, actors, blast } = s.gfx
-  const renderer = s.renderer
-  const w = innerWidth,
-    h = innerHeight
-  if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
-  s.gfx.flight(s)
+
+function sceneFrame(game, s) {
+  const { blast } = game.gfx
+  game.gfx.skyLife(s.time)
+  game.gfx.routes(s.time)
+  game.gfx.flight(s)
   blast.visible = s.blast?.life > 0
   if (blast.visible) {
     blast.position.set(s.blast.x, s.blast.y, s.blast.z)
     blast.scale.setScalar((0.3 - s.blast.life) * 12)
   }
-  s.gfx.loot.forEach(({ mesh, ring }, i) => {
-    mesh.visible = ring.visible = s.pickups[i].available <= s.time
+  game.gfx.loot.forEach(({ mesh, ring }, i) => {
+    mesh.visible = ring.visible = s.loot
+      ? s.loot[i] && (game.pickups[i].kind !== 3 || game.visibility === 1)
+      : available(s, s.pickups[i])
     mesh.rotation.y = s.time * 1.78
-    mesh.position.y = s.pickups[i].y + 1.15 + Math.sin(s.time * 3 + i) * 0.15
+    mesh.position.y = game.pickups[i].y + 1.15 + Math.sin(s.time * 3 + i) * 0.15
   })
+}
+
+function perspective(game, s, i, x, y, width, height, reveal) {
+  const { camera, scene, actors } = game.gfx
+  const renderer = game.renderer
+  const h = renderer.domElement.height
+  const p = s.players[i]
+  renderer.setViewport(x, h - y - height, width, height)
+  renderer.setScissor(x, h - y - height, width, height)
+  renderer.clear()
+  camera.aspect = width / height
+  camera.fov = p.zoom ? 35 : 76
+  camera.updateProjectionMatrix()
+  camera.position.set(p.x, 1.42 + p.y, p.z)
+  camera.rotation.set(p.pitch, -p.yaw, p.roll || 0, 'YXZ')
+  actors.forEach(({ spirit, guns }, j) => {
+    const o = s.players[j]
+    spirit.visible = reveal ? i !== j && !o.dead : visibleTo(s, p, o)
+    spirit.position.set(o.x, o.y + 1, o.z)
+    guns.forEach((gun, k) => {
+      gun.visible = i === j && !p.dead && k === p.weapon && !p.zoom
+      if (gun.visible) {
+        const recoil = Math.max(0, 1 - (s.time - (p.lastFire ?? -1)) / 0.18)
+        if (k >= 9) animateWild(gun, k, s.time, recoil)
+        gun.position.set(
+          Math.min(0.27, camera.aspect * 0.26),
+          -0.255 + Math.sin(s.time * 3) * 0.005,
+          -0.655 + 0.046 * recoil,
+        )
+        gun.rotation.set(0.16 * recoil, 0.23, -0.025)
+        if (arsenal[k].melee) {
+          const swing = Math.sin(Math.PI * Math.min(1, (s.time - (p.lastFire ?? -1)) / 0.34))
+          gun.position.set(
+            Math.min(0.27, camera.aspect * 0.31) - swing * 0.35,
+            -0.3 + swing * 0.11,
+            -0.59,
+          )
+          gun.rotation.set(-0.47 - swing * 0.78, 0.18, -0.34 + swing * 1.72)
+        }
+        if (arsenal[k].bow) {
+          const draw = p.draw || 0
+          gun.rotation.set(0, 0.15, -0.29)
+          gun.position.set(Math.min(0.18, camera.aspect * 0.19), -0.135, -0.72)
+          for (const dir of [-1, 1]) {
+            const str = gun.getObjectByName(dir > 0 ? 'top' : 'base')
+            const off = 0.06 + draw * 0.26
+            str.rotation.x = -dir * Math.atan2(off, 0.35)
+            str.position.z = 0.118 + off * 0.5
+            str.scale.y = Math.hypot(0.35, off)
+          }
+          gun.getObjectByName('shaft').position.z = -0.16 + draw * 0.26
+          gun.getObjectByName('tip').position.z = -0.54 + draw * 0.26
+        }
+        gun.scale.setScalar(0.91)
+      }
+    })
+  })
+  renderer.render(scene, camera)
+}
+export function finalShot(s, clip, progress, x, y, w, h) {
+  const frame = playback(clip, progress)
+  sceneFrame(s, frame)
+  perspective(s, frame, clip.index, x, y, w, h, true)
+}
+
+export function render(s) {
+  const renderer = s.renderer
+  const w = innerWidth,
+    h = innerHeight
+  if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
+  let live = false
   const n = s.players.length
   renderer.setScissorTest(true)
   const views = document.querySelector('#views').children
@@ -101,58 +179,30 @@ export function render(s) {
       height = n === 2 && !wide ? h : Math.floor(h / 2)
     const x = wide ? 0 : (i % 2) * width,
       y = n === 2 ? (wide ? i * height : 0) : Math.floor(i / 2) * height
-    renderer.setViewport(x, h - y - height, width, height)
-    renderer.setScissor(x, h - y - height, width, height)
-    renderer.clear()
-    camera.aspect = width / height
-    camera.fov = p.zoom ? 35 : 76
-    camera.updateProjectionMatrix()
-    camera.position.set(p.x, 1.42 + p.y, p.z)
-    camera.rotation.set(p.pitch, -p.yaw, p.roll || 0, 'YXZ')
-    actors.forEach(({ spirit, guns }, j) => {
-      const o = s.players[j]
-      spirit.visible = visibleTo(s, p, o)
-      spirit.position.set(o.x, o.y + 1, o.z)
-      guns.forEach((gun, k) => {
-        gun.visible = i === j && !p.dead && k === p.weapon && !p.zoom
-        if (gun.visible) {
-          const recoil = Math.max(0, 1 - (s.time - (p.lastFire ?? -1)) / 0.18)
-          gun.position.set(
-            Math.min(0.27, camera.aspect * 0.26),
-            -0.255 + Math.sin(s.time * 3) * 0.005,
-            -0.655 + 0.046 * recoil,
-          )
-          gun.rotation.set(0.16 * recoil, 0.23, -0.025)
-          if (arsenal[k].melee) {
-            const swing = Math.sin(Math.PI * Math.min(1, (s.time - (p.lastFire ?? -1)) / 0.34))
-            gun.position.set(
-              Math.min(0.27, camera.aspect * 0.31) - swing * 0.35,
-              -0.3 + swing * 0.11,
-              -0.59,
-            )
-            gun.rotation.set(-0.47 - swing * 0.78, 0.18, -0.34 + swing * 1.72)
-          }
-          if (arsenal[k].bow) {
-            const draw = p.draw || 0
-            gun.rotation.set(0, 0.15, -0.29)
-            gun.position.set(Math.min(0.18, camera.aspect * 0.19), -0.135, -0.72)
-            for (const dir of [-1, 1]) {
-              const str = gun.getObjectByName(dir > 0 ? 'top' : 'base')
-              const off = 0.06 + draw * 0.26
-              str.rotation.x = -dir * Math.atan2(off, 0.35)
-              str.position.z = 0.118 + off * 0.5
-              str.scale.y = Math.hypot(0.35, off)
-            }
-            gun.getObjectByName('shaft').position.z = -0.16 + draw * 0.26
-            gun.getObjectByName('tip').position.z = -0.54 + draw * 0.26
-          }
-          gun.scale.setScalar(0.91)
-        }
-      })
-    })
-    renderer.render(scene, camera)
+
+    const clip = s.mode === 'play' && p.dead > 0 && p.dead <= 1.43 && s.film?.kills[p.id]
+    if (clip) {
+      finalShot(s, clip, (1.43 - p.dead) / 1.32, x, y, width, height)
+      live = false
+    } else {
+      if (!live) sceneFrame(s, s)
+      live = true
+      perspective(s, s, i, x, y, width, height, false)
+    }
     const el = views[i]
     Object.assign(el.style, { left: x + 'px', top: y + 'px', width: width + 'px', height: height + 'px' })
+
+    el.classList.toggle('killcam', !!clip)
+    if (clip) {
+      const killer = s.players[clip.index]
+      el.style.setProperty('--kc', color(killer.id))
+      el.children[0].textContent = 'KILLCAM · P' + (killer.id + 1)
+      el.children[1].style.opacity = 1
+      el.children[2].textContent = 'ALLE SICHTBAR  ·  ' + p.dead.toFixed(1) + 's'
+      el.children[3].textContent = ''
+      el.classList.remove('dead')
+      return
+    }
     el.children[0].textContent =
       'P' +
       (p.id + 1) +
@@ -167,10 +217,15 @@ export function render(s) {
     el.children[2].textContent =
       (p.wall ? 'WALLRUN  ' : '') +
       bonuses
-        .filter((b) => p[b.id] > s.time)
+        .filter((b) => !b.charge && p[b.id] > s.time)
         .map((b) => b.name + ' ' + Math.ceil(p[b.id] - s.time) + 's\n')
         .join('') +
       (p.immune > 0 ? 'SCHUTZ ' + Math.ceil(p.immune) + 's  ' : '') +
+      (s.visibility === 1 && (p.echoCharge || p.pulse)
+        ? (p.pulse
+            ? 'SCAN ' + p.pulse.toFixed(1) + 's'
+            : 'ECHO ×1 ' + (p.source === 'keys' ? '[Q]' : '[LB]')) + '\n'
+        : '') +
       (s.time < p.revealedUntil && s.visibility !== 2
         ? 'ENTTARNT'
         : s.visibility
@@ -186,7 +241,7 @@ export function render(s) {
             : ' +1 TREFFER'
           : s.time - p.got < 1.1
             ? p.pickup
-            : ''
+            : plateHint(s, p)
     el.classList.toggle('dead', !!p.dead)
     showImpact(el, p, s, renderer.domElement, x, y, width, height, p.struck ? '#ff526e' : color(p.id))
   })

@@ -60,7 +60,7 @@ test('independent Xbox sticks, scoring, live update and reconnect', async ({ pag
     Object.assign(state.players[1], { x: 0, z: -4 })
   })
   await page.evaluate(() => press(0, 7))
-  await expect(page.locator('.view').first()).toContainText('1/9')
+  await expect(page.locator('.view').first()).toContainText('1/15')
   const before = await page.evaluate(async () => {
     pads[0].axes[1] = -1
     pads[1].axes[2] = 1
@@ -144,6 +144,17 @@ test('solo against bot, audio, settings, end and replay', async ({ page }) => {
     })),
   ).toEqual({ musicStopped: true, shotsStopped: true, fanfare: 1, repeating: false })
   await page.waitForFunction(() => performance.now() > state.unlock)
+  await expect(page.locator('#replayTitle')).toContainText('RUNDENWEGE')
+  expect(await page.evaluate(() => state.film.final.victim)).toBe(1)
+  await page.evaluate(() => {
+    state.recap.start = performance.now() - 11600
+  })
+  await expect(page.locator('.timeline b')).toHaveCSS(
+    'width',
+    await page.locator('.timeline i').evaluate((el) => getComputedStyle(el).width),
+  )
+  await page.click('#review')
+  await expect(page.locator('.timeline b')).not.toHaveAttribute('style', /100%/)
   expect(
     await page.evaluate(
       () =>
@@ -155,6 +166,7 @@ test('solo against bot, audio, settings, end and replay', async ({ page }) => {
   ).toBe(true)
   await page.keyboard.up('f')
   await page.click('#again')
+  await expect(page.locator('#roundView')).toHaveCount(0)
   await expect(page.locator('#shade')).toBeHidden()
   expect(await page.evaluate(() => state.players[0].score)).toBe(0)
 })
