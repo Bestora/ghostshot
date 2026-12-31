@@ -1,6 +1,6 @@
 import { tr, word } from './language.js'
 import * as T from 'three'
-import { maps } from './themes/index.js'
+import { maps, themes } from './themes/index.js'
 import { walls, platforms, halfSize } from './world.js'
 import { palette } from './art.js'
 import { finalShot } from './render.js'
@@ -11,12 +11,17 @@ const duration = 10000
 const stamp = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')
 
 // A low relief of the actual collision map lets players see routes on both sides of bridges.
-function relief(scene, docks) {
+function relief(scene, arena) {
+  const docks = arena === 1
+  const theme = themes[maps[arena]?.key]
   const blocks = []
   const block = (...args) => blocks.push(args)
   const size = 2 * halfSize
   block(0, -0.55, 0, size, 0.98, size, '#231d48')
-  const edge = docks ? '#40f4de' : '#a48fff'
+  const edge = theme?.accent ?? (docks ? '#40f4de' : '#a48fff')
+  const road = new T.Color('#72a5be').lerp(new T.Color(edge), theme ? 0.48 : 0)
+  const roof = new T.Color(docks ? '#487692' : '#7163a7')
+  if (theme) roof.lerp(new T.Color(theme.trim), 0.28)
   for (const k of [-1, 1]) {
     block(0, -0.33, k * halfSize, size, 0.48, 0.21, edge)
     block(k * halfSize, -0.33, 0, 0.21, 0.48, size, edge)
@@ -30,15 +35,7 @@ function relief(scene, docks) {
       bottom = base * 0.62
     const high = type === 'roof' || type === 'bridge'
     block(x, (top + bottom) / 2, z, w, top - bottom, d, high ? '#425d89' : '#393065')
-    block(
-      x,
-      top + 0.035,
-      z,
-      w,
-      0.075,
-      d,
-      high ? '#72a5be' : type === 'step' ? '#75739f' : docks ? '#487692' : '#7163a7',
-    )
+    block(x, top + 0.035, z, w, 0.075, d, high ? road : type === 'step' ? '#75739f' : roof)
     if (!base && !type && y > 5) {
       block(x, top + 0.2, z, w * 0.64, 0.31, d * 0.58, '#514682')
       block(x, top + 0.38, z, w * 0.58, 0.07, 0.17, edge)

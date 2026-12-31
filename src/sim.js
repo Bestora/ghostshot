@@ -1,3 +1,4 @@
+import { layouts } from './layouts/index.js'
 import { installMovers, moveDecks } from './movers.js'
 import { schedule, hazard } from './events.js'
 import { initProps, stepProps } from './props.js'
@@ -8,7 +9,7 @@ import { usePlate } from './routes.js'
 import { shoot, fly } from './flight.js'
 import { stock, collect } from './pickups.js'
 import { arsenal, stages, enableGunGame } from './arsenal.js'
-import { configure, free, fit, refuges, cast, parkour } from './world.js'
+import { configure, free, fit, refuges, cast, parkour, streetYaw } from './world.js'
 export { free } from './world.js'
 const spawns = [
   [-9, 9],
@@ -28,8 +29,8 @@ export function moveToStreet(p) {
       }
     }
 }
-export function spawn(i) {
-  const [x, z] = spawns[i]
+export function spawn(i, arena) {
+  const [x, z] = layouts[arena]?.starts[i] ?? spawns[i]
   return {
     x,
     z,
@@ -61,20 +62,22 @@ export function start(s) {
   s.impact ??= true
   s.visibility ??= 0
   s.speed ??= 1
-  const map = maps[s.arena || 0] || maps[0]
-  s.activeArena = map.base
-  s.theme = map.key
+  s.activeArena = maps[s.arena] ? s.arena : 0
+  s.theme = maps[s.activeArena].key
   s.horde = null
   s.rogue = s.nextMode === 'rogue'
   configure(s.activeArena)
   s.players = s.slots.flatMap((source, id) =>
-    source === null ? [] : [{ ...spawn(id), source, id, score: 0 }],
+    source === null ? [] : [{ ...spawn(id, s.activeArena), source, id, score: 0 }],
   )
   if (s.players.length === 1 && s.nextMode !== 'horde') {
     const id = s.players[0].id === 0 ? 1 : 0
-    s.players.push({ ...spawn(id), id, source: 'bot', score: 0 })
+    s.players.push({ ...spawn(id, s.activeArena), id, source: 'bot', score: 0 })
   }
-  s.players.forEach(moveToStreet)
+  for (const p of s.players) {
+    moveToStreet(p)
+    if (layouts[s.activeArena]) p.yaw = streetYaw(p.x, p.z)
+  }
   s.traces = []
   s.mode = 'play'
   s.time = 0
@@ -143,7 +146,7 @@ export function respawn(p, players) {
   Object.assign(p, spawn(0), {
     x,
     z,
-    yaw: Math.atan2(-x, z),
+    yaw: streetYaw(x, z),
     immune: 3,
     aim: 0,
     shield: 0,

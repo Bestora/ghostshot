@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import * as T from 'three'
 import { configure, free } from '../src/world.js'
+import { maps } from '../src/themes/index.js'
 import { plates } from '../src/routes.js'
 import { initProps, stepProps, propModels } from '../src/props.js'
 
@@ -11,8 +12,8 @@ function setup(activeArena) {
   return s
 }
 
-test('Both districts keep all street props outside buildings and travel pads in one draw', () => {
-  for (const map of [0, 1]) {
+test('All arenas keep street props outside buildings and travel pads in one draw', () => {
+  for (const map of maps.keys()) {
     const s = setup(map)
     const scene = new T.Scene()
     const draw = propModels(T, scene)

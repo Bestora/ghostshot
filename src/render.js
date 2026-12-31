@@ -51,7 +51,7 @@ export function init(s) {
   const sun = new T.DirectionalLight('#ffeddb', 2)
   sun.position.set(6, 10, 3)
   scene.add(sun)
-  if (s.theme) district(T, scene, s.theme)
+  if (s.theme) district(T, scene, s.theme, s.activeArena)
   else city(T, scene, s.activeArena)
   const blast = new T.Mesh(
     new T.IcosahedronGeometry(1, 1),

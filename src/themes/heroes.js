@@ -14,7 +14,6 @@ const quarter = Math.PI / 2,
 
 export default {
   name: 'Superhelden',
-  base: 1,
   sky: '#258ac8',
   fog: '#856ac7',
   ground: '#3a355a',
@@ -226,7 +225,7 @@ export default {
             ivory,
           )
       }
-      if (i === 8) monument(at(x, h, z, turn * 0.28))
+      if (i === 8) monument(at(x, h, z, Math.atan2(-x, -z)))
       if (i === 3) spill(at(x, h, z, -0.75))
       if (i === 16 || i === 22) {
         for (let j = 0; j < 7; j++)

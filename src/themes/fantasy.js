@@ -32,7 +32,6 @@ const shop = {
 }
 export default {
   name: 'Zauberwald',
-  base: 0,
   sky: '#644ea6',
   fog: '#9573b4',
   ground: '#285761',
@@ -231,7 +230,7 @@ export default {
           }
         }
       }
-      if (h > 3) {
+      if (h > 3 && shop[i]) {
         const width = Math.min(2.83, len - 0.42)
         const y = library || apothecary ? Math.min(h - 0.55, 4.53) : 2.99
         front(0, y, 0.119, width + 0.21, width * 0.28 + 0.11, 0.141, amber)

@@ -1,3 +1,4 @@
+import { layouts } from './layouts/index.js'
 import { fit, halfSize } from './world.js'
 export const bonuses = [
   {
@@ -55,7 +56,7 @@ const outerRoutes = [
   ],
 ]
 export function stock(s, free, previous = []) {
-  const coords = [
+  const coords = layouts[s.activeArena]?.items ?? [
     [-7, 7],
     [1, 1],
     [9, -4],

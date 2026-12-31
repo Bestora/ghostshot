@@ -1,3 +1,4 @@
+import { layouts, plans } from '../layouts/index.js'
 import { word } from '../language.js'
 import west from './west.js'
 import toys from './toys.js'
@@ -14,17 +15,17 @@ import { walls, platforms, halfSize } from '../world.js'
 
 export const themes = { west, toys, fort, rainbow, cow, fantasy, ring, galaxy, heroes, samurai, space }
 export const maps = [
-  { name: 'Neon City', base: 0, key: '' },
-  { name: 'Cyberdocks', base: 1, key: '' },
-  ...Object.entries(themes).map(([key, v]) => ({ name: v.name, base: v.base, key })),
+  { name: 'Neon City', key: '' },
+  { name: 'Cyberdocks', key: '' },
+  ...Object.keys(plans).map((key) => ({ name: themes[key].name, key })),
 ]
 
-export function district(T, scene, key) {
+export function district(T, scene, key, arena) {
   const theme = themes[key]
   const { sky, fog, ground, wall, trim, accent } = theme
   scene.background = new T.Color(sky)
   scene.fog = new T.FogExp2(fog, 0.022)
-  let seed = 873
+  let seed = 873 + 79 * (arena || 0)
   const rand = () => (seed = (16807 * seed) % 2147483647) / 2147483647
   const blocks = []
   const box = (...values) => blocks.push(values)
@@ -52,6 +53,7 @@ export function district(T, scene, key) {
     scene.add(obj)
   }
   theme.build({ box, sign, walls: walls.slice(4), rand })
+  layouts[arena]?.detail({ box, sign, rand })
   const size = halfSize * 2
   box(0, -0.125, 0, size, 0.25, size, ground)
   const shade = (col, l) => '#' + new T.Color(col).multiplyScalar(l).getHexString()
@@ -107,10 +109,11 @@ export function district(T, scene, key) {
   }
   for (const [x, z, w, d, top, base = 0, type] of platforms) {
     const step = type === 'step'
+    const solid = type === 'cover' || type === 'plinth'
     const long = w >= d
-    box(x, (top + base) / 2, z, w, top - base, d, type === 'bank' ? wall : trim)
+    box(x, (top + base) / 2, z, w, top - base, d, type === 'bank' || solid ? wall : trim)
     box(x, top + 0.011, z, w, 0.022, d, shade(wall, step ? 1.26 : 1.05))
-    if (type === 'bank') continue
+    if (type === 'bank' || type === 'cover') continue
     for (const dir of [-1, 1]) {
       const dx = long ? 0 : dir * (w / 2 - 0.075),
         dz = long ? dir * (d / 2 - 0.075) : 0

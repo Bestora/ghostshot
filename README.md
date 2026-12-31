@@ -64,10 +64,25 @@ Press **RB** in Settings or while paused to toggle Impact Frames. The first shot
 
 ## Arenas
 
-The 13 maps share two 52 × 52 layouts. The eleven extra themes each have their own landmarks, weapon variants, music and firing sound. Every layout has two tunnels, raised routes and four moving platforms. Jump diagonally toward a wall and keep moving along it to wall-run. Jump again to push off.
+All 13 arenas have distinct layouts in a 52 × 52 footprint. Each has at least two tunnels, elevated routes and four moving platforms. Jump diagonally toward a wall and keep moving along it to wall-run. Jump again to push off.
 
-- **Neon City** has six gold launch pads. Press **A** in a ring to reach the rooftops. Dust Valley, Coast 1944, Rainbow, Enchanted Forest, Volcanic Fortress and Galaxy share these routes.
-- **Cyberdocks** has paired portals. Press **X** in a ring to travel to its matching colour. The portal cools down for three seconds. Toy Box, Cow Level, Superheroes, Cherry Blossom Valley and Space Snacks share these routes.
+Press **A** on a gold launch pad to reach the rooftops. Press **X** on a portal to travel to the matching ring. Portals take three seconds to recharge.
+
+| Arena | Route | Ring |
+|---|---|---|
+| Neon City | Follow the high roads over METRO and FLUX | Launch pad |
+| Cyberdocks | Ride the conveyor route over the piers toward the crane | Portal |
+| Dust Valley | Run along the rail trestle over two mines and turn onto the saloon balcony | Launch pad |
+| Toy Box | Lap the slot car track or take a shortcut across the ruler | Portal |
+| Coast 1944 | Weave between sandbags or cross the signal bridge between bunkers | Launch pad |
+| Rainbow | Follow the S-bend or jump up to the shortcut across it | Launch pad |
+| Cow Level | Cross the pastures and jump between the two catwalks | Portal |
+| Enchanted Forest | Climb eight floating books around the tree to reach 8.7 metres | Launch pad |
+| Volcanic Fortress | Circle the forge on the parapet or duck through the vaults | Launch pad |
+| Galaxy | Sprint across the runway or take the freight route toward the hangar | Launch pad |
+| Superheroes | Drop from the viaduct to the boulevard and explore three subway tunnels | Portal |
+| Cherry Blossom Valley | Cross the torii gates to the rock garden or wade through the river | Portal |
+| Space Snacks | Loop round the drive-throughs or use the express chute overhead | Portal |
 
 Shots and collisions can send balls, tables, chairs and parasols flying. Toggle alien tractor beams with **LT** and dinosaur shock waves with **RT** in Settings or while paused. Both scenarios can run together.
 

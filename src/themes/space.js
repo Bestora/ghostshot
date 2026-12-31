@@ -16,7 +16,6 @@ const turn = Math.PI / 2,
 
 export default {
   name: 'Space (witzig)',
-  base: 1,
   sky: '#100b33',
   fog: '#43367f',
   ground: '#30335a',

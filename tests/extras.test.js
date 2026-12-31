@@ -45,7 +45,7 @@ test('all themes keep the arena size, named weapons, music, shots and working mo
   expect(maps).toHaveLength(13)
   for (const [arena, map] of maps.entries()) {
     const s = game({ arena })
-    expect(s.activeArena).toBe(map.base)
+    expect(s.activeArena).toBe(arena)
     expect(s.theme).toBe(map.key)
     expect(s.movers).toHaveLength(4)
     const deck = s.movers[0],

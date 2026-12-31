@@ -33,7 +33,6 @@ const names = {
 
 export default {
   name: 'Galaxie',
-  base: 0,
   sky: '#4b538d',
   fog: '#e4a178',
   ground: '#c8814b',

@@ -1,3 +1,4 @@
+import { layouts } from './layouts/index.js'
 import { aliens } from './aliens.js'
 import { dinosaurs } from './dinos.js'
 import { cast } from './world.js'
@@ -24,7 +25,7 @@ const targets = [
 export function schedule(s, time = s.time) {
   const beams = []
   if (s.aliens && time >= s.alienAt) {
-    const stops = targets[s.activeArena || 0]
+    const stops = layouts[s.activeArena]?.pads ?? targets[s.activeArena || 0]
     const t = time - s.alienAt
     for (const offset of [0, 3]) {
       const leg = Math.floor(t / 9)

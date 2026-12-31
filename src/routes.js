@@ -1,3 +1,5 @@
+import { streetYaw } from './world.js'
+import { layouts } from './layouts/index.js'
 // Floor plates occupy existing open streets. Neighbouring indices form a two-way pair.
 const springs = [
   [-16, 1],
@@ -13,7 +15,8 @@ const portals = [
   [-5, 17],
   [15, -9],
 ]
-export const plates = (docks) => (docks ? portals : springs)
+export const plates = (arena) => layouts[arena]?.pads ?? (arena ? portals : springs)
+const usesPortals = (arena) => plates(arena).length === 4
 export const plateColor = (docks, i) => (docks ? (i < 2 ? '#40ffd5' : '#ff66cc') : '#ffb522')
 
 function nearby(s, p) {
@@ -23,7 +26,7 @@ function nearby(s, p) {
 
 export function plateHint(s, p) {
   if (nearby(s, p) < 0) return ''
-  if (!s.activeArena) return p.source === 'keys' ? 'LEER · KATAPULT' : 'A · KATAPULT'
+  if (!usesPortals(s.activeArena)) return p.source === 'keys' ? 'LEER · KATAPULT' : 'A · KATAPULT'
   if (p.warpUntil > s.time) return 'PORTAL · ' + Math.ceil(p.warpUntil - s.time) + 's'
   return 'X · PORTAL'
 }
@@ -33,7 +36,7 @@ export function usePlate(s, p, a, sound) {
   p.warpHeld = !!a.warp
   const i = nearby(s, p)
   if (i < 0) return
-  if (!s.activeArena) {
+  if (!usesPortals(s.activeArena)) {
     if (a.jump && !p.jumpHeld) {
       p.vy = 15
       p.grounded = false
@@ -43,10 +46,10 @@ export function usePlate(s, p, a, sound) {
     return
   }
   if (!edge || p.warpUntil > s.time) return
-  const [x, z] = portals[i ^ 1]
+  const [x, z] = plates(s.activeArena)[i ^ 1]
   p.x = x
   p.z = z
-  p.yaw = Math.atan2(-x, z)
+  p.yaw = streetYaw(x, z)
   p.pitch = 0
   p.boostX = p.boostZ = 0
   p.warpUntil = s.time + 3
@@ -55,8 +58,9 @@ export function usePlate(s, p, a, sound) {
 }
 
 // A single draw call for every floor marker and all the moving particles in the district.
-export function routeLights(T, scene, docks) {
-  const points = plates(docks)
+export function routeLights(T, scene, arena) {
+  const points = plates(arena)
+  const docks = usesPortals(arena)
   const mesh = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), points.length * 96)
   mesh.frustumCulled = false
   scene.add(mesh)

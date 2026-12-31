@@ -13,7 +13,6 @@ const turn = Math.PI / 2
 // A windswept port. Only the tall, inaccessible roofs carry additional silhouettes.
 export default {
   name: 'Küste 1944',
-  base: 0,
   sky: '#6999a5',
   fog: '#c0b9a2',
   ground: '#766959',

@@ -14,7 +14,6 @@ const tau = Math.PI * 2
 
 export default {
   name: 'Regenbogen',
-  base: 0,
   sky: '#161047',
   fog: '#583296',
   ground: '#48306f',

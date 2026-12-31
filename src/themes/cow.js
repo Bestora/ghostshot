@@ -12,7 +12,6 @@ const quarter = Math.PI / 2
 
 export default {
   name: 'Cow Level',
-  base: 1,
   sky: '#71d6ff',
   fog: '#d6f1c8',
   ground: '#77ad45',
@@ -217,15 +216,19 @@ export default {
           for (const t of [-1, 1])
             box(x + (w / 2 - 0.47) * k, h + 0.44, z + (d / 2 - 0.47) * t, 1.06, 0.88, 1.06, honey)
     }
-    cow(-14, 8, 3, 1.37, 1.18, dark, true)
-    cow(14, 9, -14, -0.74, 1.02, brown, false)
-    cow(-15, 7, -13, 0.49, 0.87, '#6546a7', false)
-    hen(-4.5, 5.6, 13, Math.PI, 1.64)
-    hen(-1.73, 5.6, 13, 3.54, 0.7)
-    hen(8.5, 6.3, -21, -0.54, 1.57)
-    hen(-21, 4.2, 22, 1.94, 1)
+    const perch = (index, dx = 0) => {
+      const [x, z, , , h] = walls[index]
+      return [x + dx, h, z]
+    }
+    cow(...perch(8), 1.37, 1.18, dark, true)
+    cow(...perch(3), -0.74, 1.02, brown, false)
+    cow(...perch(0), 0.49, 0.87, '#6546a7', false)
+    hen(...perch(9, -0.5), Math.PI, 1.64)
+    hen(...perch(9, 2.27), 3.54, 0.7)
+    hen(...perch(18), -0.54, 1.57)
+    hen(...perch(27 in walls ? 27 : 24), 1.94, 1)
     // Four pink-and-white sails mark the dairy on the southern ridge.
-    const mill = frame(-7.5, 6.3, 20.5, Math.PI)
+    const mill = frame(...perch(25), Math.PI)
     for (let i = 0; i < 6; i++) mill(0, i * 0.57 + 0.27, 0, 4.2 - i * 0.22, 0.6, 3, i % 2 ? pink : ivory)
     for (let i = 0; i < 5; i++) mill(0, 3.63 + i * 0.47, 0, 4.55 - i * 0.88, 0.51, 3.73 - i * 0.69, red)
     for (let i = 0; i < 4; i++) {

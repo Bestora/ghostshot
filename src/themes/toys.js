@@ -22,7 +22,6 @@ const letters = [
 ]
 export default {
   name: 'Spielzeugkiste',
-  base: 1,
   sky: '#a6e5ff',
   fog: '#ffd4ba',
   ground: '#88545b',

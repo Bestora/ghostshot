@@ -1,6 +1,6 @@
 import { cast, halfSize, refuges, solids } from './world.js'
 
-// Half-metre cells, with separate nodes for the street and a deck above it.
+// Half-metre cells, with a node for each walkable level at a crossing.
 // Cache per round outside the live state so a release or replay stays lightweight.
 const side = 4 * halfSize + 1,
   area = side * side
@@ -10,25 +10,47 @@ const posZ = (i) => Math.floor((i % area) / side) * 0.5 - halfSize
 const dirs = [1, -1, side, -side]
 const paths = new WeakMap()
 function streetMap() {
-  const y = new Float32Array(area * 2).fill(-1)
-  const roof = new Float32Array(area)
-  const headroom = new Float32Array(area).fill(Infinity)
-  for (const [x, z, w, d, h, base = 0, kind] of solids) {
+  const columns = Array.from({ length: area }, () => [])
+  for (const box of solids) {
+    const [x, z, w, d, , , kind] = box
     if (kind === 'shuttle') continue
     const left = Math.max(0, Math.ceil((x + halfSize - w / 2 - 0.33999) * 2))
     const top = Math.max(0, Math.ceil((z + halfSize - d / 2 - 0.33999) * 2))
     const right = Math.min(side - 1, Math.floor((x + halfSize + w / 2 + 0.33999) * 2))
     const bottom = Math.min(side - 1, Math.floor((z + halfSize + d / 2 + 0.33999) * 2))
     for (let j = top; j <= bottom; j++)
-      for (let i = left; i <= right; i++) {
-        const n = j * side + i
-        roof[n] = Math.max(roof[n], h)
-        headroom[n] = Math.min(headroom[n], base)
-      }
+      for (let i = left; i <= right; i++) columns[j * side + i].push(box)
   }
-  for (let n = 0; n < area; n++) {
-    if (headroom[n] >= 1.68) y[n] = 0
-    if (roof[n] > 0 && roof[n] <= 8.5) y[n + area] = roof[n]
+  // Merge overlapping slabs from the ground up. Plane zero always refers
+  // to the street, so a spawn cell keeps the same index on every map.
+  const floors = [new Float32Array(area).fill(-1)]
+  const ceilings = [new Float32Array(area).fill(Infinity)]
+  for (const [n, column] of columns.entries()) {
+    column.sort((a, b) => (a[5] || 0) - (b[5] || 0))
+    let floor = 0,
+      plane = 0
+    function add(ceiling) {
+      if (floor + 1.68 > ceiling + 0.001 || floor >= 100) return
+      if (!floors[plane]) {
+        floors.push(new Float32Array(area).fill(-1))
+        ceilings.push(new Float32Array(area).fill(Infinity))
+      }
+      floors[plane][n] = floor
+      ceilings[plane][n] = ceiling
+      plane++
+    }
+    for (const [, , , , top, base = 0] of column) {
+      add(base)
+      floor = Math.max(floor, top)
+      plane = Math.max(1, plane)
+    }
+    add(Infinity)
+  }
+  const y = new Float32Array(area * floors.length)
+  const headroom = new Float32Array(y.length)
+  for (const [plane, heights] of floors.entries()) {
+    y.set(heights, plane * area)
+    headroom.set(ceilings[plane], plane * area)
   }
   const links = Array.from(y, () => [])
   const climbs = []
@@ -36,10 +58,9 @@ function streetMap() {
     if (y[i] >= 0) {
       for (const dir of dirs) {
         const next = (i % area) + dir
-        for (const j of [next, next + area]) {
+        for (let j = next; j < y.length; j += area) {
           if (!(y[j] >= 0)) continue
-          if (i < area && y[j] + 1.68 > headroom[i]) continue
-          if (j < area && y[i] + 1.68 > headroom[j]) continue
+          if (y[j] + 1.68 > headroom[i] + 0.001 || y[i] + 1.68 > headroom[j] + 0.001) continue
           if (Math.abs(y[i] - y[j]) <= 2.45) links[i].push(j)
           else if (y[i] < y[j]) climbs.push([i, j])
         }
@@ -87,7 +108,7 @@ function chase(map, players, time) {
       best = Infinity
     for (let iz = -3; iz <= 3; iz++)
       for (let ix = -3; ix <= 3; ix++)
-        for (const plane of [0, area]) {
+        for (let plane = 0; plane < y.length; plane += area) {
           const n = start + ix + iz * side + plane
           if (!(y[n] >= 0)) continue
           const cost = (p.x - posX(n)) ** 2 + (p.z - posZ(n)) ** 2 + (p.y - y[n]) ** 2

@@ -1,3 +1,4 @@
+import { layouts } from './layouts/index.js'
 // World coordinates use X east, Z south. Box tuples are [x, z, width, depth, top, base, kind].
 export const halfSize = 26
 const edge = halfSize + 0.5
@@ -85,8 +86,10 @@ export const fit = (x, z, y) =>
   !solids.some((b) => overlaps(x, z, b) && y < b[4] - 0.001 && y + 1.68 > (b[5] || 0) + 0.001)
 export const free = (x, z) => fit(x, z, 0)
 export function configure(id) {
+  const plan = layouts[id]
   walls.length = platforms.length = solids.length = refuges.length = tunnels.length = 0
-  walls.push(...(id ? docks : downtown))
+  if (plan) walls.push(...boundary, ...plan.buildings)
+  else walls.push(...(id ? docks : downtown))
   // Platforms specify top and bottom independently, leaving the street open beneath.
   function stairs(x, z, dx, dz, width, h) {
     const steps = Math.ceil(h / 0.18)
@@ -106,11 +109,9 @@ export function configure(id) {
   // A tunnel has solid side banks and a walkable, shot-blocking roof. The local
   // long axis runs through both portals. Renderers use the same portal dimensions.
   const level = 3.6
-  function tunnel(name, x, z, alongX, hue) {
-    const length = 12,
-      width = 4,
-      bank = 1.1,
-      clearance = 3
+  function tunnel(name, x, z, alongX, hue, length = 12, width = 4, level = 3.6) {
+    const bank = plan ? 1 : 1.1,
+      clearance = plan ? level - 0.5 : 3
     tunnels.push({ name, x, z, alongX, length, width, clearance, level, hue })
     for (const dir of [-1, 1]) {
       const offset = (dir * (width + bank)) / 2
@@ -123,7 +124,12 @@ export function configure(id) {
     const span = width + 2 * bank
     platforms.push([x, z, alongX ? length : span, alongX ? span : length, level, clearance, 'roof'])
   }
-  if (!id) {
+  if (plan) {
+    for (const [name, x, z, alongX, length, width, top] of plan.tunnels)
+      tunnel(name, x, z, alongX, null, length, width, top)
+    platforms.push(...plan.decks)
+    for (const flight of plan.stairs) stairs(...flight)
+  } else if (!id) {
     tunnel('METRO', -9, 20, true, '#ff54bb')
     tunnel('FLUX', 20, -10, false, '#5df5ff')
     platforms.push(
@@ -209,6 +215,26 @@ export function cast(p, dx, dz, max, dy = 0, y = (p.y || 0) + 1.42) {
     if (near <= far) d = near
   }
   return d
+}
+
+// Look along a lane when the straight line to the centre faces a wall.
+// Score a cone so that the opening stays visible in narrow split-screen views.
+export function streetYaw(x, z) {
+  const centre = Math.atan2(-x, z)
+  const sight = (angle) => cast({ x, z }, Math.sin(angle), -Math.cos(angle), 14)
+  let yaw = centre,
+    best = -Infinity
+  const turn = Math.PI / 12
+  for (let i = -12; i < 12; i++) {
+    const angle = centre + i * turn
+    const width = Math.min(sight(angle - turn), sight(angle + turn))
+    const score = sight(angle) + width * 0.6 + 5 * Math.cos(i * turn)
+    if (score > best) {
+      best = score
+      yaw = angle
+    }
+  }
+  return yaw
 }
 
 export function parkour(p, a, dt, time, sound) {

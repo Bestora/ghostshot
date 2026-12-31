@@ -1,3 +1,4 @@
+import { layouts } from './layouts/index.js'
 import { free, solids } from './world.js'
 
 // Hand-picked stretches of pavement, clear of the stairways, pads and pickups.
@@ -78,8 +79,10 @@ function body(kind, x, z, style, yaw = 0) {
 }
 export function initProps(s) {
   const map = s.activeArena || 0
-  const objects = courts[map].map(([x, z], i) => body('ball', x, z, i % 3))
-  cafes[map].forEach(([x, z], i) => {
+  const plan = layouts[map]
+  const objects = (plan?.balls ?? courts[map]).map(([x, z], i) => body('ball', x, z, i % 3))
+  const seating = plan?.cafes ?? cafes[map]
+  seating.forEach(([x, z], i) => {
     const a = i % 2 ? 0 : Math.PI / 2
     const style = (i + map) % 3
     const mount = objects.length

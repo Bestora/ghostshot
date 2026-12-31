@@ -30,8 +30,8 @@ Jeder verbindet seinen Xbox-Controller über USB oder Bluetooth und drückt in d
 | Einstellungen ändern | Hoch/runter zum Feld, links/rechts für den Wert | Maus |
 | Impact Frames | RB in der Pause oder den Einstellungen | Klick auf „Impact Frames“ |
 | Aliens und Dinosaurier in der Pause ein- oder ausschalten | LT und RT | Klick auf die Option |
-| Katapult in Neon City | A im goldenen Ring | Leertaste |
-| Portal in Cyberdocks | X im türkisfarbenen oder pinken Ring | X |
+| Katapult | A im goldenen Ring | Leertaste |
+| Portal | X im türkisfarbenen oder pinken Ring | X |
 | Siegtreffer und Laufwege erneut ansehen | X auf der Siegestafel | Klick auf „Wiederholung“ |
 
 Für einen Wallrun schräg auf eine Wand zuspringen und weiter parallel zur Wand laufen. Erneut springen, um sich abzustoßen.
@@ -42,12 +42,25 @@ Bei Verbindungsverlust pausiert das Spiel. Ein Ersatzcontroller kann mit **A** d
 
 ## Karten
 
-Die 13 Karten basieren auf zwei Grundrissen mit je 52 × 52 Spieleinheiten. Jede der elf zusätzlichen Themenwelten hat eigene Kulissen, Waffenvarianten, Musik und einen eigenen Schussklang. Jede Karte bietet zwei Tunnel, erhöhte Routen und 18 Power-ups. Bei „Unsichtbar“ erscheinen zusätzlich drei violette Augen. Auch auf den Brücken und Tunneldächern liegen Boni. Wer sich darunter befindet, muss erst hinauf.
+Alle 13 Karten haben einen eigenen Grundriss auf 52 × 52 Spieleinheiten. Jede bietet mindestens zwei Tunnel und 18 Power-ups. Bei „Unsichtbar“ erscheinen zusätzlich drei violette Augen. Für die Boni auf Brücken und Tunneldächern müsst ihr hinaufklettern.
 
-- In Neon City fährt eine Schwebebahn zwischen Pagoden und einer riesigen Glückskatze. Mit **A** auf einem der sechs goldenen Katapulte erreicht ihr die Dächer. Sucht die Tunnel METRO und FLUX.
-- In Cyberdocks schweben leuchtende Quallen über dem Hafen mit Kraken, U-Boot und den Tunneln PIER 1 und PIER 2. Mit **X** auf einem Portal reist ihr zum anderen Ring derselben Farbe. Nach drei Sekunden könnt ihr wieder hindurch.
-- Auf dem Grundriss von Neon City spielen auch Staubtal, Küste 1944, Regenbogen, Zauberwald, Vulkanfestung und Galaxie.
-- Auf dem Grundriss der Cyberdocks spielen auch Spielzeugkiste, Cow Level, Superhelden, Kirschblütental und Space (witzig).
+Drückt **A** auf einem goldenen Katapult, um auf die Dächer zu springen. Mit **X** auf einem Portal reist ihr zum anderen Ring derselben Farbe. Nach drei Sekunden könnt ihr wieder hindurch.
+
+| Karte | Route | Ring |
+|---|---|---|
+| Neon City | Über die Dächer von METRO und FLUX zur Hochstraße | Katapult |
+| Cyberdocks | Vom Förderband über die Piers zum Ladekran | Portal |
+| Staubtal | Auf den Gleisen über zwei Minen, dann zum Saloonbalkon | Katapult |
+| Spielzeugkiste | Auf der Rennbahn ums Zimmer oder über das Lineal abkürzen | Portal |
+| Küste 1944 | Zwischen den Sandsäcken hindurch oder über die Signalbrücke von Bunker zu Bunker | Katapult |
+| Regenbogen | Auf dem bunten S bleiben oder auf den oberen Steg springen | Katapult |
+| Cow Level | Über die Weiden und mit einem Sprung von einem Laufsteg zum anderen | Portal |
+| Zauberwald | Über acht schwebende Bücher bis auf 8,7 Meter um den Baum klettern | Katapult |
+| Vulkanfestung | Oben auf dem Wehrgang um die Schmiede oder unten durchs Gewölbe | Katapult |
+| Galaxie | Über die Landebahn sprinten oder der Güterstrecke zum Hangar folgen | Katapult |
+| Superhelden | Vom Viadukt zum Boulevard und durch drei U-Bahn-Tunnel | Portal |
+| Kirschblütental | Über die Torii zum Steingarten oder unten durch den Fluss | Portal |
+| Space (witzig) | Auf dem Förderband um den Drive-in oder oben quer über die Expressrutsche | Portal |
 
 Vier bewegliche Plattformen tragen euch über die Straßen. Bälle, Tische, Stühle und Sonnenschirme reagieren auf Schüsse und Stöße. Die Szenarien lassen sich kombinieren. UFOs heben euch mit Traktorstrahlen an. Springt über die Schockwellen des T-Rex.
 

@@ -27,7 +27,6 @@ const names = {
 
 export default {
   name: 'Kirschblütental',
-  base: 1,
   sky: '#8cc8ef',
   fog: '#f2b8c2',
   ground: '#94857e',

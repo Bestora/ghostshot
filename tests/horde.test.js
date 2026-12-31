@@ -103,6 +103,11 @@ test('the horde can reach both tunnel roofs and isolated elevated positions with
     [1, -20, 2, 3.6],
     [0, -8, -2, 4],
     [1, -14, 3, 8],
+    [5, 0, 0, 3.4],
+    [5, 0, 0, 5.55],
+    [7, 8, -5.7, 8.7],
+    [12, -10.5, 1.5, 3.4],
+    [12, -10.5, 1.5, 6.5],
   ]) {
     const s = game(arena, 1)
     Object.assign(s.players[0], { x, y, z, immune: 1 })

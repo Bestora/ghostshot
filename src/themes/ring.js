@@ -12,7 +12,6 @@ const night = '#201729',
 const turn = Math.PI / 2
 export default {
   name: 'Vulkanfestung',
-  base: 0,
   sky: '#561f38',
   fog: '#a74938',
   ground: '#412837',
@@ -163,7 +162,7 @@ export default {
     }
 
     // The winged furnace guardian has a segmented tail and forward-swept horns.
-    const dragon = frame(13, 9, -5, -1.16, 1.03)
+    const dragon = frame(walls[3][0], walls[3][4], walls[3][1], -1.16, 1.03)
     const hide = '#b2303a',
       scale = '#632046',
       membrane = '#f96b3d'
@@ -219,7 +218,7 @@ export default {
       }
     }
     // Monumental smith, with a massive forge hammer raised above the ridge.
-    const guard = frame(-13, 11, -11, 0.73)
+    const guard = frame(walls[0][0], walls[0][4], walls[0][1], 0.73)
     guard(0, 2.32, 0, 4.45, 4.62, 3.38, rock)
     guard(0, 6.16, 0, 3.64, 3.23, 2.94, night)
     guard(0, 7.87, 0, 4.48, 0.65, 3.41, bronze)
@@ -250,7 +249,7 @@ export default {
     guard(3.79, 10.43, 2.96, 1.22, 2.44, 2.46, gold, -0.13)
     guard(3.79, 10.43, 4.29, 1.03, 1.03, 0.23, jade, Math.PI / 4)
 
-    const anvil = frame(10, 12, 14, Math.PI - 0.46)
+    const anvil = frame(walls[5][0], walls[5][4], walls[5][1], Math.PI - 0.46)
     anvil(0, 0.42, 0, 6.82, 0.86, 3.89, bronze)
     anvil(0, 1.61, 0, 3.32, 2.23, 2.86, night)
     anvil(0, 3.28, 0, 6.57, 1.46, 3.57, steel)

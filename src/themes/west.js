@@ -22,7 +22,6 @@ const shops = [
 
 export default {
   name: 'Staubtal',
-  base: 0,
   sky: '#7ac9da',
   fog: '#eda36e',
   ground: '#d48a4a',

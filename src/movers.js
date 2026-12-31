@@ -1,3 +1,4 @@
+import { layouts } from './layouts/index.js'
 import { solids, fit } from './world.js'
 
 // Each line crosses a street with clear space above and beneath its deck.
@@ -15,18 +16,19 @@ const lines = [
     [-10, 9, -10, 15],
   ],
 ]
+const paths = (id) => layouts[id]?.rides ?? lines[id]
 const height = 2.06
 function offset(i, time) {
   return 0.5 - 0.5 * Math.cos(time * 0.91 + i * 1.7)
 }
 function position(arena, i, time) {
-  const [x, z, endX, endZ] = lines[arena][i]
+  const [x, z, endX, endZ] = paths(arena)[i]
   const f = offset(i, time)
   return [x + (endX - x) * f, z + (endZ - z) * f]
 }
 
 export function installMovers(s) {
-  s.movers = lines[s.activeArena].map((_, i) => {
+  s.movers = paths(s.activeArena).map((_, i) => {
     const [x, z] = position(s.activeArena, i, s.time)
     const deck = [x, z, 2.4, 2.4, height, height - 0.22, 'shuttle']
     solids.push(deck)
@@ -78,7 +80,7 @@ export function deckModels(T, scene, arena) {
     for (const j of [-1, 1]) blocks.push([side * 0.94, -0.23, j * 0.94, 0.34, 0.12, 0.34, cyan])
   }
   for (let i = -1; i <= 1; i++) blocks.push([i * 0.41, 0.012, 0, 0.24, 0.02, 1.3, ink])
-  const meshes = lines[arena].map(() => {
+  const meshes = paths(arena).map(() => {
     const mesh = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), blocks.length)
     const m = new T.Matrix4(),
       tint = new T.Color()
