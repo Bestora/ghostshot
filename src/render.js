@@ -1,4 +1,6 @@
 import { flightMeshes } from './flight.js'
+import { visibleTo } from './sim.js'
+import { showImpact } from './impact.js'
 import { pickupModels, bonuses } from './pickups.js'
 import * as T from 'three'
 import { city } from './city.js'
@@ -69,7 +71,7 @@ export function init(s) {
   document.querySelector('#views').innerHTML = s.players
     .map(
       (p) =>
-        `<div class="view" style="--pc:${color(p.id)}"><strong></strong><div class="reticle">+</div><small></small><div class="notice"></div></div>`,
+        `<div class="view" style="--pc:${color(p.id)}"><strong></strong><div class="reticle">+</div><small></small><div class="notice"></div><canvas hidden aria-hidden="true"></canvas></div>`,
     )
     .join('')
 }
@@ -88,7 +90,7 @@ export function render(s) {
   s.gfx.loot.forEach(({ mesh, ring }, i) => {
     mesh.visible = ring.visible = s.pickups[i].available <= s.time
     mesh.rotation.y = s.time * 1.78
-    mesh.position.y = 1.15 + Math.sin(s.time * 3 + i) * 0.15
+    mesh.position.y = s.pickups[i].y + 1.15 + Math.sin(s.time * 3 + i) * 0.15
   })
   const n = s.players.length
   renderer.setScissorTest(true)
@@ -109,11 +111,7 @@ export function render(s) {
     camera.rotation.set(p.pitch, -p.yaw, p.roll || 0, 'YXZ')
     actors.forEach(({ spirit, guns }, j) => {
       const o = s.players[j]
-      spirit.visible =
-        i !== j &&
-        !o.dead &&
-        (s.visibility === 2 ||
-          (!s.visibility && (s.time - o.lastFire < 0.31 || p.pulse > 5.6 || o.pulse > 5.6)))
+      spirit.visible = visibleTo(s, p, o)
       spirit.position.set(o.x, o.y + 1, o.z)
       guns.forEach((gun, k) => {
         gun.visible = i === j && !p.dead && k === p.weapon && !p.zoom
@@ -173,9 +171,11 @@ export function render(s) {
         .map((b) => b.name + ' ' + Math.ceil(p[b.id] - s.time) + 's\n')
         .join('') +
       (p.immune > 0 ? 'SCHUTZ ' + Math.ceil(p.immune) + 's  ' : '') +
-      (s.visibility
-        ? ['', 'UNSICHTBAR', 'SICHTBAR'][s.visibility]
-        : 'ECHO ' + (p.pulse ? Math.ceil(p.pulse) + 's' : p.source === 'keys' ? '[Q]' : '[LB]'))
+      (s.time < p.revealedUntil && s.visibility !== 2
+        ? 'ENTTARNT'
+        : s.visibility
+          ? ['', 'UNSICHTBAR', 'SICHTBAR'][s.visibility]
+          : 'ECHO ' + (p.pulse ? Math.ceil(p.pulse) + 's' : p.source === 'keys' ? '[Q]' : '[LB]'))
     el.children[3].textContent = p.draw
       ? 'BOGEN ' + Math.round(p.draw * 100) + ' %'
       : p.dead
@@ -188,5 +188,6 @@ export function render(s) {
             ? p.pickup
             : ''
     el.classList.toggle('dead', !!p.dead)
+    showImpact(el, p, s, renderer.domElement, x, y, width, height, p.struck ? '#ff526e' : color(p.id))
   })
 }

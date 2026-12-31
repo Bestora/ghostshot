@@ -1,0 +1,54 @@
+const $ = (id) => document.getElementById(id)
+export function stopRoundAudio(s) {
+  s.music?.pause()
+  for (const pool of Object.values(s.clips || {})) {
+    for (const clip of pool) {
+      clip.loop = false
+      clip.pause()
+      clip.currentTime = 0
+    }
+  }
+}
+
+function track(path) {
+  return new Audio(window.offlineAudio?.[path] || path)
+}
+export function sound(s, key) {
+  // A held trigger and late audio callbacks must never restart the battle mix over the results.
+  if (s.mode === 'end' && key !== 'win') return
+  if (s.mode !== 'end') {
+    if (!s.music) {
+      s.music = track('/ghostshot.mp3')
+      s.music.loop = true
+    }
+    s.music.volume = s.muted ? 0 : s.volume
+    if (s.music.paused && !s.muted && !s.pendingMusic) {
+      s.pendingMusic = true
+      s.music
+        .play()
+        .then(() => {
+          $('toast').hidden = true
+        })
+        .catch(() => {
+          $('toast').textContent = 'Für Ton einmal ins Fenster klicken'
+          $('toast').hidden = false
+        })
+        .finally(() => {
+          s.pendingMusic = false
+        })
+    }
+  }
+  if (s.muted || !key) return
+  const clips = (s.clips ??= {})
+  const pool = (clips[key] ??= [])
+  let effect = pool.find((clip) => clip.paused || clip.ended)
+  if (!effect) {
+    if (pool.length >= 5) return
+    effect = track('/sfx/' + key + '.mp3')
+    pool.push(effect)
+  }
+  effect.loop = false
+  effect.volume = s.effects
+  effect.currentTime = 0
+  effect.play().catch(() => {})
+}

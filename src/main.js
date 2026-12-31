@@ -1,3 +1,5 @@
+import { sound, stopRoundAudio } from './audio.js'
+import { impactDuration } from './impact.js'
 import '@fontsource/press-start-2p/latin.css'
 import '@fontsource/space-grotesk/latin-700.css'
 import './style.css'
@@ -9,6 +11,15 @@ import { start, step, moveToStreet, free } from './sim.js'
 import { init, render } from './render.js'
 import { skyline } from './sky.js'
 import { icon } from './icons.js'
+import {
+  direction,
+  focusLobby,
+  focusPanel,
+  navigateLobby,
+  navigatePanel,
+  padMode,
+  scrollPanel,
+} from './menu.js'
 
 export const api = 1
 const $ = (id) => document.getElementById(id)
@@ -20,43 +31,6 @@ const name = (v) =>
       : v === null
         ? icon('bot') + ' Bot hinzufügen'
         : icon('pad') + ' Controller ' + (v + 1)
-function track(path) {
-  return new Audio(window.offlineAudio?.[path] || path)
-}
-function sound(s, key) {
-  if (!s.music) {
-    s.music = track('/ghostshot.mp3')
-    s.music.loop = true
-  }
-  s.music.volume = s.muted ? 0 : s.volume
-  if (s.music.paused && !s.muted && !s.pendingMusic) {
-    s.pendingMusic = true
-    s.music
-      .play()
-      .then(() => {
-        $('toast').hidden = true
-      })
-      .catch(() => {
-        $('toast').textContent = 'Für Ton einmal ins Fenster klicken'
-        $('toast').hidden = false
-      })
-      .finally(() => {
-        s.pendingMusic = false
-      })
-  }
-  if (s.muted || !key) return
-  const clips = (s.clips ??= {})
-  const pool = (clips[key] ??= [])
-  let effect = pool.find((clip) => clip.paused || clip.ended)
-  if (!effect) {
-    if (pool.length >= 5) return
-    effect = track('/sfx/' + key + '.mp3')
-    pool.push(effect)
-  }
-  effect.volume = s.effects
-  effect.currentTime = 0
-  effect.play().catch(() => {})
-}
 function lobby(s) {
   $('lobby').hidden = s.mode !== 'lobby'
   $('match').hidden = s.mode === 'lobby'
@@ -72,10 +46,10 @@ function lobby(s) {
   $('district').innerHTML = '<b>Y</b>' + districts[s.arena || 0]
   $('controls').innerHTML = icon('pad') + 'Steuerung'
   $('rules').innerHTML = icon('book') + 'Spielregeln'
-  const ready = s.slots.some((v) => typeof v === 'number')
-  document.querySelector('.join').innerHTML = ready
-    ? '<b class="a">A</b> Beitreten <i></i> <b class="b">B</b> Verlassen <i></i> ☰ Start'
-    : 'Zum Beitreten <b class="a">A</b> am Controller drücken'
+  if (!s.slots.some((v) => typeof v === 'number')) {
+    s.lobbyKey = 'start'
+    document.querySelector('.join').innerHTML = 'Zum Beitreten <b class="a">A</b> am Controller drücken'
+  }
   $('slots').innerHTML = s.slots
     .map(
       (source, i) => `<div class="slot ${source === null ? 'empty' : ''}" style="--pc:${palette[i][0]}">
@@ -84,22 +58,34 @@ function lobby(s) {
    <button data-slot="${i}" class="source" title="${source === null ? 'Bot hinzufügen' : source === 'keys' ? 'Controller verbinden' : 'Platz freigeben'}">${name(source)}</button></div>`,
     )
     .join('')
-  document
-    .querySelectorAll('.sprite canvas')
-    .forEach((el, i) => ghost(el, i, s.skins[i], s.slots[i] === null))
+  document.querySelectorAll('.sprite canvas').forEach((el, i) => {
+    ghost(el, i, s.skins[i], s.slots[i] === null)
+    const card = el.closest('.slot')
+    card.querySelector(typeof s.slots[i] === 'number' ? '.sprite' : '.source').id = 'seat' + i
+  })
+  focusLobby(s)
 }
 function menu(s, title, content) {
   $('shade').hidden = !title
+  $('lobby').inert = $('match').inert = !!title
   s.panel = title
   if (title) {
+    const help =
+      title === 'Einstellungen'
+        ? '↕ Auswahl · ↔ Wert · A Bestätigen · B Zurück'
+        : s.mode === 'end' || s.mode === 'pause'
+          ? '✛ Auswahl · A Bestätigen · B Zurück'
+          : '↕ Scrollen · A / B Schließen'
     $('panel').innerHTML =
-      `<h2 id="heading">${title}</h2>${content}<button id="back">${s.mode === 'end' ? 'Zur Lobby' : s.mode === 'pause' ? 'Fortsetzen' : 'Schließen'}</button>`
-    $('panel').querySelector('button').focus()
-  }
+      `<h2 id="heading">${title}</h2><div class="pad-help">${help}</div>${content}<button id="back">${s.mode === 'end' ? 'Zur Lobby' : s.mode === 'pause' ? 'Fortsetzen' : 'Schließen'}</button>`
+    $('panel').querySelector('button').focus({ preventScroll: true })
+    $('panel').scrollTop = 0
+  } else focusLobby(s)
 }
 function begin(s) {
   if (s.slots.every((x) => x === null || x === 'bot')) s.slots[0] = 'keys'
   start(s)
+  sound(s)
   init(s)
   lobby(s)
   menu(s, null)
@@ -110,17 +96,22 @@ function begin(s) {
 }
 const visibility = ['Echo', 'Unsichtbar', 'Sichtbar']
 const speeds = [1, 0.75, 0.5, 1.25, 1.5]
+function optionText(s, id) {
+  if (id === 'visibility') return '<b>X</b>Sicht · ' + visibility[s.visibility]
+  if (id === 'speed') return '<b>Y</b>Projektile · ' + Math.round(s.speed * 100) + ' %'
+  return '<b>RB</b>Impact Frames · ' + (s.impact === false ? 'Aus' : 'An')
+}
+function optionButton(s, id) {
+  return `<button class="option" id="${id}">${optionText(s, id)}</button>`
+}
 function options(s) {
-  return (
-    '<button class="option" id="visibility"><b>X</b>Sicht · ' +
-    visibility[s.visibility] +
-    '</button>' +
-    '<button class="option" id="speed"><b>Y</b>Projektile · ' +
-    Math.round(s.speed * 100) +
-    ' %</button>'
-  )
+  return ['visibility', 'speed', 'impact'].map((id) => optionButton(s, id)).join('')
 }
 function pause(s) {
+  const selected =
+    s.panel === 'Pause' && $('panel').contains(document.activeElement)
+      ? document.activeElement.id
+      : 'back'
   s.mode = 'pause'
   s.fire = false
   document.exitPointerLock?.()
@@ -131,16 +122,19 @@ function pause(s) {
       ' fehlt. Verbinden und mit A übernehmen.</p>'
     : ''
   menu(s, 'Pause', hint + options(s) + '<button id="home">Zur Lobby</button>')
-  $('back').focus()
+  focusPanel($(selected) || $('back'))
+  if (missing.length) $('panel').scrollTop = 0
 }
 function home(s) {
   document.exitPointerLock?.()
   s.mode = 'lobby'
+  sound(s)
+  s.lobbyKey = 'start'
   s.slots = s.slots.map((x) => (typeof x === 'number' && !s.pads.has(x) ? null : x))
   lobby(s)
   menu(s, null)
 }
-function action(s, id, button) {
+function action(s, id, button, delta = 1) {
   if (s.mode === 'end' && performance.now() < s.unlock) return
   sound(s, 'click')
   if (id === 'home' || (id === 'back' && s.mode === 'end')) return home(s)
@@ -163,10 +157,17 @@ function action(s, id, button) {
     sound(s)
     lobby(s)
   }
-  if (id === 'screen')
-    document.fullscreenElement
-      ? document.exitFullscreen()
-      : document.documentElement.requestFullscreen?.()
+  if (id === 'screen') {
+    const fallback = () =>
+      menu(
+        s,
+        'Vollbild',
+        '<p>Der Browser erlaubt Vollbild hier nur per Tastatur oder Mausklick. Schließe diesen Hinweis und klicke oben auf das Vollbildsymbol oder drücke F11.</p>',
+      )
+    if (document.fullscreenElement) document.exitFullscreen().catch(fallback)
+    else if (!document.fullscreenEnabled || navigator.userActivation?.isActive === false) fallback()
+    else document.documentElement.requestFullscreen().catch(fallback)
+  }
   if (id === 'mode') {
     s.nextMode = s.nextMode === 'classic' ? 'gun' : 'classic'
     lobby(s)
@@ -175,13 +176,14 @@ function action(s, id, button) {
     s.arena = s.arena ? 0 : 1
     lobby(s)
   }
-  if (id === 'visibility' || id === 'speed') {
+  if (id === 'visibility' || id === 'speed' || id === 'impact') {
     if (id === 'visibility') {
-      s.visibility = (s.visibility + 1) % 3
+      s.visibility = (s.visibility + delta + visibility.length) % visibility.length
       for (const p of s.players || []) p.pulse = 0
-    } else s.speed = speeds[(speeds.indexOf(s.speed) + 1) % speeds.length]
-    $('visibility').innerHTML = '<b>X</b>Sicht · ' + visibility[s.visibility]
-    $('speed').innerHTML = '<b>Y</b>Projektile · ' + Math.round(s.speed * 100) + ' %'
+    } else if (id === 'speed')
+      s.speed = speeds[(speeds.indexOf(s.speed) + delta + speeds.length) % speeds.length]
+    else s.impact = s.impact === false
+    if ($(id)) $(id).innerHTML = optionText(s, id)
   }
   if (id === 'settings')
     menu(
@@ -212,9 +214,9 @@ function action(s, id, button) {
     menu(
       s,
       'Spielregeln',
-      '<p>Schau auf die anderen Bildschirme. Leuchtschilder und Schussspuren verraten, wo die anderen stehen.</p><p><strong>Gun Game</strong> · Steige pro Treffer eine Waffe weiter auf. Ein Treffer mit der Klinge gewinnt die Runde.</p><p><strong>Jeder gegen jeden</strong> · Wechsle frei mit Y. Wer zuerst ' +
+      '<p>Schau auf die anderen Bildschirme. Leuchtschilder und Schussspuren verraten, wo die anderen stehen.</p><p><strong>Gun Game</strong> · Steige pro Treffer eine Waffe weiter auf. Ein Treffer mit der Klinge gewinnt die Runde. Wer die Klinge hat, wird alle drei bis sieben Sekunden für eine halbe Sekunde sichtbar. Das gilt auch bei „Unsichtbar“.</p><p><strong>Jeder gegen jeden</strong> · Wechsle frei mit Y. Wer zuerst ' +
         (s.scoreLimit || 5) +
-        ' Punkte hat, gewinnt.</p><p><strong>Sicht</strong> · Echo zeigt Schützen kurz. Mit LB enttarnst du dich und sichtbare Gegner in Blickrichtung. Unsichtbar blendet alle Geister aus und deaktiviert Echo. Sichtbar zeigt alle Geister.</p><p>Grün gibt Turbo, Gelb Schnellfeuer und Blau einen Schild. Nach dem Wiedereinstieg schützt dich ein Schild für drei Sekunden oder bis du feuerst.</p>',
+        ' Punkte hat, gewinnt.</p><p><strong>Sicht</strong> · Echo zeigt Schützen kurz. Mit LB enttarnst du dich und Gegner in deinem Blickfeld. „Unsichtbar“ schaltet Echo und das Aufblitzen beim Feuern ab. Sichtbar zeigt alle Geister.</p><p>Grün gibt Turbo, Gelb Schnellfeuer und Blau einen Schild. Nach dem Wiedereinstieg schützt dich ein Schild für drei Sekunden oder bis du feuerst.</p>',
     )
   if (id === 'devices' && s.denied) {
     menu(
@@ -228,7 +230,7 @@ function action(s, id, button) {
     menu(
       s,
       'Steuerung',
-      '<p><strong>Lobby</strong> · A beitreten, B verlassen, X Modus, Y Karte. Links und rechts ändern den Look. Menü startet die Runde.</p><p><strong>Xbox</strong> · Linker Stick läuft, rechter zielt. RT feuert, LT zoomt mit der Lanze. Für den Bogen RT halten und zum Schießen loslassen. LB löst ein Echo aus. Menü pausiert.</p><p><strong>Wallrun</strong> · Mit A seitlich an eine Wand springen, daran entlanglaufen und mit A abstoßen.</p><p><strong>Pause</strong> · X schaltet die Sicht um und Y ändert das Projektiltempo.</p><p><strong>Solo</strong> · WASD, Maus oder Pfeiltasten, Klick oder F, Leertaste, Q für Echo, E für Waffenwechsel, P für Pause.</p>',
+      '<p><strong>Menüs</strong> · Steuerkreuz oder linker Stick navigieren. A wählt aus, B geht zurück. Links und rechts ändern Werte. Mit dem rechten Stick scrollen.</p><p><strong>Lobby</strong> · A beitreten, B verlassen, X Modus, Y Karte. Auf „Spiel starten“ ändern links und rechts den Look. Mit A auf einem freien Platz einen Bot hinzufügen oder wieder entfernen. ☰ startet die Runde.</p><p><strong>Xbox</strong> · Linker Stick läuft, rechter zielt. RT feuert, LT zoomt mit der Lanze. Für den Bogen RT halten und zum Schießen loslassen. LB löst ein Echo aus. Menü pausiert.</p><p><strong>Wallrun</strong> · Mit A seitlich an eine Wand springen, daran entlanglaufen und mit A abstoßen.</p><p><strong>Pause</strong> · X schaltet die Sicht um, Y ändert das Projektiltempo und RB schaltet Impact Frames um.</p><p><strong>Solo</strong> · WASD, Maus oder Pfeiltasten, Klick oder F, Leertaste, Q für Echo, E für Waffenwechsel, P für Pause.</p>',
     )
   const data = button?.dataset
   if (data?.slot !== undefined || data?.id !== undefined) {
@@ -247,6 +249,7 @@ function action(s, id, button) {
   }
 }
 export function input(s, e) {
+  if (e.type === 'mousedown' || e.type === 'keydown') padMode(false)
   if (e.type === 'resize') skyline($('sky'))
   if ((e.type === 'mousedown' || e.type === 'keydown') && !$('toast').hidden) sound(s)
   if (s.mode === 'end' && e.type === 'keydown' && (e.repeat || performance.now() < s.unlock)) {
@@ -295,7 +298,61 @@ export function input(s, e) {
     }
   }
 }
-function poll(s) {
+function lobbyPad(s, id, joined, press, move) {
+  if (joined === -1) {
+    if (!press(0)) return
+    // A new pad always claims a seat, even when another pad has focused a button.
+    let slot = s.slots.indexOf('keys')
+    if (slot < 0) slot = s.slots.indexOf(null)
+    if (slot < 0) slot = s.slots.indexOf('bot')
+    if (slot >= 0) {
+      s.slots[slot] = id
+      sound(s, 'join')
+      lobby(s)
+    }
+    return
+  }
+  if (press(1)) {
+    s.slots[joined] = null
+    sound(s, 'click')
+    lobby(s)
+  } else if (press(9)) action(s, 'start')
+  else if (press(2)) action(s, 'mode')
+  else if (press(3)) action(s, 'district')
+  else if (press(0)) {
+    const button = $(s.lobbyKey || 'start')
+    action(s, button.id, button)
+  } else if (move && navigateLobby(s, joined, move) === 'skin') {
+    s.skins[joined] = (s.skins[joined] + move.x + 4) % 4
+    lobby(s)
+  }
+}
+
+function panelPad(s, id, joined, press, move) {
+  if (s.mode === 'pause' && press(0) && joined < 0) {
+    const p = s.players.find((p) => typeof p.source === 'number' && !s.pads.has(p.source))
+    if (p) {
+      p.source = id
+      s.slots[p.id] = id
+      pause(s)
+      return
+    }
+  }
+  if (press(9) || press(1)) return action(s, 'back')
+  if ($('panel').querySelector('.option')) {
+    if (press(2)) return action(s, 'visibility')
+    if (press(3)) return action(s, 'speed')
+    if (press(5)) return action(s, 'impact')
+  }
+  if (press(0)) {
+    const el = document.activeElement
+    if (el.matches('button:enabled') && $('panel').contains(el)) action(s, el.id, el)
+    else if (el.matches('input')) navigatePanel({ y: 1 })
+    else $('panel').querySelector('button:enabled')?.focus()
+  } else if (move) navigatePanel(move, (key, delta) => action(s, key, null, delta))
+}
+
+function poll(s, dt) {
   let pads = []
   try {
     pads = Array.from(navigator.getGamepads?.() || []).filter((p) => p?.connected !== false && p)
@@ -305,12 +362,13 @@ function poll(s) {
       lobby(s)
     }
   }
+  const scope = s.panel || s.mode
   for (const idx of s.pads.keys())
     if (!pads.some((p) => p.index === idx)) {
       s.pads.delete(idx)
       if (s.slots.includes(idx)) {
         if (s.mode === 'lobby') s.slots[s.slots.indexOf(idx)] = null
-        else if (s.mode === 'play') pause(s)
+        else if (s.mode === 'play' || s.mode === 'pause') pause(s)
       }
       lobby(s)
     }
@@ -319,56 +377,31 @@ function poll(s) {
     const old = s.pads.get(id)
     const buttons = pad.buttons.map((b) => b.pressed)
     const press = (i) => buttons[i] && !old?.buttons[i]
-    s.pads.set(id, { buttons, axes: pad.axes })
+    const state = { buttons, axes: pad.axes }
+    // Holding A to confirm a menu must never also jump in the first gameplay frame.
+    state.blockJump = buttons[0] && (scope !== 'play' || old?.blockJump)
+    const locked = s.mode === 'end' && performance.now() < s.unlock
+    const move = direction(state, old, s.mode === 'play' || locked ? null : scope)
+    s.pads.set(id, state)
     if (!old) {
       lobby(s)
       if (s.mode === 'pause' && s.slots.includes(id)) pause(s)
     }
+    // A second pad must not confirm an action on a freshly opened screen in the same frame.
+    if (locked || scope !== (s.panel || s.mode)) continue
     const joined = s.slots.indexOf(id)
-    if (s.mode === 'lobby' && !s.panel) {
-      if (press(0) && joined === -1) {
-        // The keyboard is only a solo fallback. The first pad takes its seat.
-        let slot = s.slots.indexOf('keys')
-        if (slot < 0) slot = s.slots.indexOf(null)
-        if (slot < 0) slot = s.slots.indexOf('bot')
-        if (slot >= 0) {
-          s.slots[slot] = id
-          sound(s, 'join')
-          lobby(s)
-        }
-      } else if (joined !== -1) {
-        if (press(2)) action(s, 'mode')
-        if (press(3)) action(s, 'district')
-        if (press(1)) s.slots[joined] = null
-        if (press(14) || press(15)) s.skins[joined] = (s.skins[joined] + (press(15) ? 1 : 3)) % 4
-        if (press(1) || press(14) || press(15)) lobby(s)
-        if (press(9)) begin(s)
+    if (s.mode === 'play') {
+      if (press(9) && joined >= 0) {
+        padMode(true)
+        pause(s)
       }
-    } else if (s.mode === 'play' && press(9) && joined >= 0) pause(s)
-    else if (s.panel) {
-      if (s.mode === 'end' && performance.now() < s.unlock) continue
-      if ($('visibility') && (press(2) || press(3))) {
-        action(s, press(2) ? 'visibility' : 'speed')
-        continue
-      }
-      if (s.mode === 'pause' && press(0) && joined < 0) {
-        const p = s.players.find((p) => typeof p.source === 'number' && !s.pads.has(p.source))
-        if (p) {
-          p.source = id
-          s.slots[p.id] = id
-          pause(s)
-          continue
-        }
-      }
-      if (press(9) || press(1)) action(s, 'back')
-      else if (press(0)) document.activeElement.click()
-      else if (press(12) || press(13)) {
-        const list = Array.from($('panel').querySelectorAll('button'))
-        list[
-          (list.indexOf(document.activeElement) + list.length + (press(12) ? -1 : 1)) % list.length
-        ].focus()
-      }
+      continue
     }
+    if (s.panel) scrollPanel(state, dt)
+    if (!move && !buttons.some((_, i) => press(i))) continue
+    padMode(true)
+    if (s.panel) panelPad(s, id, joined, press, move)
+    else if (s.mode === 'lobby') lobbyPad(s, id, joined, press, move)
   }
 }
 function controls(s, p) {
@@ -398,11 +431,13 @@ function controls(s, p) {
     zoom: pad.buttons[6],
     switch: pad.buttons[3],
     fire: pad.buttons[7],
-    jump: pad.buttons[0],
+    jump: pad.buttons[0] && !pad.blockJump,
     echo: pad.buttons[4],
   }
 }
 export function mount(s) {
+  s.impact ??= true
+  if (s.mode === 'end') stopRoundAudio(s)
   s.visibility ??= 0
   s.speed ??= 1
   configure(s.activeArena || 0)
@@ -443,12 +478,11 @@ export function mount(s) {
   skyline($('sky'))
   lobby(s)
   if (s.mode !== 'lobby') {
-    if (!s.parkourRelease && s.mode !== 'end') s.players.forEach(moveToStreet)
-    if (!s.pickups) stock(s, free)
+    if (s.mode !== 'end') s.players.forEach(moveToStreet)
+    stock(s, free, s.pickups)
     init(s)
     render(s)
   }
-  s.parkourRelease = true
   if (s.mode === 'pause') pause(s)
 }
 function winLock(s) {
@@ -464,7 +498,11 @@ function winLock(s) {
 }
 export function frame(s, dt) {
   if (s.mode === 'end') winLock(s)
-  poll(s)
+  if (s.panel === 'Einstellungen' && !$('impact')) {
+    // Migrate an already-open settings dialog on a live update.
+    $('speed')?.insertAdjacentHTML('afterend', optionButton(s, 'impact'))
+  }
+  poll(s, dt)
   if (s.panel === 'Einstellungen') {
     for (const k of ['volume', 'sensitivity', 'effects']) s[k] = Number($(k).value)
     s.scoreLimit = s.goal = Math.max(1, Math.min(30, Math.round(Number($('goal').value))))
@@ -477,6 +515,7 @@ export function frame(s, dt) {
       (p) => controls(s, p),
       (key) => sound(s, key),
     )
+    if (s.mode === 'end') stopRoundAudio(s)
     render(s)
     if (s.mode === 'end') {
       document.exitPointerLock?.()
@@ -500,6 +539,10 @@ export function frame(s, dt) {
           )
           .join('') + '<p id="countdown"></p><button id="again">Revanche</button>',
       )
+      // Start the full lock after drawing the final hit, even on a slow GPU.
+      if (s.impact)
+        $('shade').animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], impactDuration)
+      s.unlock = performance.now() + 3000
       winLock(s)
     }
   }

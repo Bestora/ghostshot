@@ -43,9 +43,13 @@ export function spawn(i) {
     jumpHeld: false,
     roll: 0,
     lock: 0,
+    bladeAt: null,
+    revealedUntil: 0,
+    impactAt: null,
   }
 }
 export function start(s) {
+  s.impact ??= true
   s.visibility ??= 0
   s.speed ??= 1
   s.activeArena = s.arena || 0
@@ -70,6 +74,21 @@ export function start(s) {
     s.goal = s.scoreLimit || 5
     for (const p of s.players) p.weapon = 0
   }
+}
+// Use match time so pauses do not consume a reveal. Each finalist has their own clock.
+function bladePulse(s, p) {
+  if (!s.gunGame || p.weapon !== stages.at(-1)) return
+  if (p.bladeAt == null) p.bladeAt = s.time + 3 + Math.random() * 4
+  if (s.time >= p.bladeAt) {
+    p.revealedUntil = s.time + 0.5
+    p.bladeAt = s.time + 3 + Math.random() * 4
+  }
+}
+
+export function visibleTo(s, viewer, other) {
+  if (viewer === other || other.dead) return false
+  if (s.visibility === 2 || s.time < other.revealedUntil) return true
+  return !s.visibility && (s.time - other.lastFire < 0.31 || viewer.pulse > 5.6 || other.pulse > 5.6)
 }
 export function respawn(p, players) {
   const foes = players.filter((o) => o !== p && o.dead <= 0)
@@ -143,6 +162,7 @@ export function step(s, dt, controls, sound) {
       if (p.dead <= 0) respawn(p, s.players)
       continue
     }
+    bladePulse(s, p)
     const a = p.source === 'bot' ? bot(s, p, dt) : controls(p)
     if (!s.gunGame && a.switch && !p.switching) {
       p.draw = 0
@@ -211,10 +231,14 @@ function score(s, p, target) {
   target.dead = 1.6
   target.killer = p.id
   p.hit = s.time
+  if (s.impact) {
+    p.impactAt = target.impactAt = s.time
+    target.struck = true
+    p.struck = false
+  }
   if (++p.score >= s.goal) {
     s.winner = p.id
     s.mode = 'end'
-    s.unlock = performance.now() + 3000
     return
   }
   if (s.gunGame) {

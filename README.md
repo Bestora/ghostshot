@@ -18,20 +18,34 @@ Jeder verbindet seinen Xbox-Controller über USB oder Bluetooth und drückt in d
 | Echo | LB | Q |
 | Waffenwechsel im freien Spiel | Y | E |
 | Pause | Menü ☰ | P |
-| Menü auswählen und bestätigen | Steuerkreuz und A | Maus |
+| Menüauswahl | Steuerkreuz oder linker Stick, A bestätigen, B zurück | Maus |
+| Längere Texte lesen | Rechter Stick | Mausrad |
+| Einstellungen ändern | Hoch/runter zum Feld, links/rechts für den Wert | Maus |
+| Impact Frames | RB in der Pause oder den Einstellungen | Klick auf „Impact Frames“ |
 
 Für einen Wallrun schräg auf eine Wand zuspringen und weiter parallel zur Wand laufen. Erneut springen, um sich abzustoßen.
 
-In der Lobby wechselt **X** den Modus, **Y** die Karte und das Steuerkreuz links und rechts den Look. **B** gibt den eigenen Platz frei. Ein Klick auf eine freie Karte fügt einen Bot hinzu. Bei Verbindungsverlust pausiert das Spiel. Ein Ersatzcontroller kann mit **A** den fehlenden Platz übernehmen. Danach mit **Menü ☰** fortsetzen.
+In der Lobby wechselt **X** den Modus und **Y** die Karte. Wenn „Spiel starten“ ausgewählt ist, ändern links und rechts den eigenen Look. Mit **↑** erreicht ihr die Spielerplätze, mit **↑ ↑** die Einstellungen. Mit **A** auf einer freien Karte fügt ihr einen Bot hinzu oder entfernt ihn wieder. Über **↓** erreicht ihr die Modus- und Kartenauswahl, über **↓ ↓** die Hilfe. **B** gibt den eigenen Platz frei.
+
+Bei Verbindungsverlust pausiert das Spiel. Ein Ersatzcontroller kann mit **A** den fehlenden Platz übernehmen. Danach mit **Menü ☰** fortsetzen.
+
+## Karten
+
+Neon City und Cyberdocks messen je 52 × 52 Spieleinheiten. Jede Karte bietet zwei Tunnel, erhöhte Routen und 18 Power-ups. Auch auf den Brücken und Tunneldächern liegen Boni. Wer sich darunter befindet, muss erst hinauf.
+
+- In Neon City markieren der große Geisterturm und das Hotel die Außenbezirke. Sucht die Tunnel METRO und FLUX.
+- In Cyberdocks markieren Kräne, Container und die Tunnel PIER 1 und PIER 2 die Hafenviertel.
 
 ## Spielregeln
 
 - Im Gun Game erhält jeder nach einem Treffer die nächste Waffe. Die Reihenfolge ist Rakete, Wirbel, Diskus, Lanze, Fächer, Granate, Bogen, Pulsar und Klinge. Für den Sieg ist ein Nahkampftreffer nötig.
 - Im Modus „Jeder gegen jeden“ sind die Waffen frei wählbar. Das Punkteziel legt ihr in den Einstellungen fest.
-- Die Sichtregel lässt sich in der Pause mit **X** ändern. Im Modus „Echo“ enttarnt ein Schuss kurz den Schützen. Ein Echo deckt erreichbare Gegner und den Auslöser auf. „Unsichtbar“ blendet Gegner vollständig aus und deaktiviert Echo. „Sichtbar“ zeigt alle Figuren. Feste Hindernisse blockieren die Sicht.
+- Die Sichtregel lässt sich in der Pause mit **X** ändern. Im Modus „Echo“ enttarnt ein Schuss kurz den Schützen. Ein Echo deckt erreichbare Gegner und den Auslöser auf. „Unsichtbar“ blendet Gegner aus und deaktiviert Echo. „Sichtbar“ zeigt alle Figuren. Feste Hindernisse blockieren die Sicht.
+- Auf der letzten Waffenstufe im Gun Game wird der Spieler mit der Klinge für eine halbe Sekunde sichtbar, auch bei „Unsichtbar“. Der Abstand wird jedes Mal neu zwischen drei und sieben Sekunden gewählt. Bei „ENTTARNT“ können euch die anderen sehen, sofern ihr nicht in Deckung seid.
+- Impact Frames heben Treffer für die beiden Beteiligten mit einem kurzen Standbild hervor. Sie sind standardmäßig eingeschaltet. Mit **RB** in der Pause oder in den Einstellungen schaltet ihr sie um.
 - Mit **Y** wechselt ihr in der Pause das Projektiltempo zwischen 50 und 150 Prozent. Die farbigen Spuren verraten die Schussrichtung. Der Diskus prallt bis zu dreimal ab. Pfeile und Granaten haben eine gebogene Flugbahn.
 - Ein grüner Blitz erhöht das Lauftempo, gelbe Pfeile die Feuerrate. Beides gilt acht Sekunden. Ein blauer Schild blockiert einen Treffer innerhalb von 14 Sekunden. Power-ups erscheinen nach 17 Sekunden erneut.
-- Beim Wiedereinstieg sucht das Spiel einen möglichst geschützten Standort. Der Schutz dauert drei Sekunden und endet mit dem ersten eigenen Angriff. Die Siegerehrung sperrt alle Aktionen drei Sekunden lang.
+- Beim Wiedereinstieg sucht das Spiel einen möglichst geschützten Standort. Der Schutz dauert drei Sekunden und endet mit dem ersten eigenen Angriff. Die Siegerehrung sperrt alle Aktionen drei Sekunden lang. Musik und Kampfeffekte pausieren. Nur der Siegerton spielt einmal.
 
 ## Lokal entwickeln
 

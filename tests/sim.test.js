@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
-import { step, start, free, moveToStreet } from '../src/sim.js'
+import { step, start, free, moveToStreet, visibleTo } from '../src/sim.js'
+import { stages } from '../src/arsenal.js'
 test('weapon progression and new streets', () => {
   const s = { slots: [0, 1, null, null], sensitivity: 1 }
   start(s)
@@ -23,7 +24,7 @@ test('weapon progression and new streets', () => {
     expect(a.score).toBe(i + 1)
   }
   expect(s.mode).toBe('end')
-  expect(s.unlock).toBeGreaterThan(performance.now() + 2900)
+  expect(s.winner).toBe(0)
   let failures = 0
   for (let x = -19; x <= 19; x += 0.5)
     for (let z = -19; z <= 19; z += 0.5) {
@@ -34,7 +35,7 @@ test('weapon progression and new streets', () => {
   expect(failures).toBe(0)
 })
 
-import { parkour, cast, configure, refuges } from '../src/world.js'
+import { parkour, cast, configure, refuges, fit } from '../src/world.js'
 import { spawn, respawn } from '../src/sim.js'
 import { shoot, fly } from '../src/flight.js'
 import { stock, collect, bonuses } from '../src/pickups.js'
@@ -89,13 +90,79 @@ test('spawn safety, placement and timed bonuses in both districts', () => {
     }
     expect(min).toBeGreaterThan(9)
     stock(s, free)
-    expect(s.pickups).toHaveLength(9)
+    expect(s.pickups).toHaveLength(18)
     for (const item of s.pickups) {
-      expect(free(item.x, item.z)).toBeTruthy()
-      const p = { x: item.x, z: item.z, y: 0 }
+      expect(fit(item.x, item.z, item.y)).toBeTruthy()
+      if (item.y > 0) expect(fit(item.x, item.z, item.y - 0.05)).toBe(false)
+      const p = { x: item.x, z: item.z, y: item.y }
       collect(s, p, silent)
       expect(p[bonuses[item.kind].id]).toBeGreaterThan(0)
       expect(item.available).toBe(17)
     }
   }
+})
+
+test('each last-stage blade pulses every 3–7 game seconds, even with Echo disabled', () => {
+  const s = { slots: [0, 1, 2, null], sensitivity: 1, visibility: 1 }
+  start(s)
+  const [p, q, viewer] = s.players
+  const next = (dt) => step(s, dt, () => ({}), silent)
+  for (const target of [p, q]) Object.assign(target, { score: 8, weapon: stages.at(-1) })
+  next(0.02)
+  for (const target of [p, q]) {
+    expect(target.bladeAt - s.time).toBeGreaterThanOrEqual(3)
+    expect(target.bladeAt - s.time).toBeLessThanOrEqual(7)
+    expect(visibleTo(s, viewer, target)).toBe(false)
+  }
+  q.bladeAt = p.bladeAt + 1
+  s.time = p.bladeAt - 0.051
+  next(0.05)
+  expect(visibleTo(s, viewer, p)).toBe(false)
+  next(0.002)
+  expect(visibleTo(s, viewer, p)).toBe(true)
+  expect(visibleTo(s, viewer, q)).toBe(false)
+  expect(visibleTo(s, p, p)).toBe(false)
+  expect(p.revealedUntil - s.time).toBeCloseTo(0.5)
+  expect(p.bladeAt - s.time).toBeGreaterThanOrEqual(3)
+  expect(p.bladeAt - s.time).toBeLessThanOrEqual(7)
+  s.time = p.revealedUntil - 0.001
+  expect(visibleTo(s, viewer, p)).toBe(true)
+  next(0.002)
+  expect(visibleTo(s, viewer, p)).toBe(false)
+  p.dead = 0.01
+  next(0.02)
+  expect(p.bladeAt).toBeNull()
+  next(0.02)
+  expect(p.bladeAt - s.time).toBeGreaterThanOrEqual(3)
+  start(Object.assign(s, { nextMode: 'classic' }))
+  s.players[0].weapon = stages.at(-1)
+  next(0.02)
+  expect(s.players[0].bladeAt).toBeNull()
+})
+
+test('hit frames apply only to the attacker and victim, respect the switch and do not change scoring', () => {
+  for (const impact of [true, false]) {
+    const s = { slots: [0, 1, 2, null], sensitivity: 1, impact }
+    start(s)
+    const [a, b, c] = s.players
+    Object.assign(a, { weapon: 5, x: 0, z: 0, yaw: 0, immune: 0 })
+    Object.assign(b, { x: 0, z: -2, immune: 0 })
+    step(s, 0.01, (p) => ({ fire: p === a }), silent)
+    expect(a.score).toBe(1)
+    expect(a.impactAt).toBe(impact ? s.time : null)
+    expect(b.impactAt).toBe(a.impactAt)
+    expect(c.impactAt).toBeNull()
+  }
+})
+
+test('live map expansion keeps cooldowns and cannot grant a roof power-up through its floor', () => {
+  const s = { slots: [0, 1, null, null] }
+  start(s)
+  const previous = s.pickups.slice(0, 9)
+  previous[3].available = 15
+  stock(s, free, previous)
+  expect(s.pickups[3].available).toBe(15)
+  const elevated = s.pickups.find((item) => item.y > 0)
+  collect(s, { x: elevated.x, z: elevated.z, y: 0 }, silent)
+  expect(elevated.available).toBe(0)
 })

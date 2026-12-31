@@ -132,10 +132,28 @@ test('solo against bot, audio, settings, end and replay', async ({ page }) => {
   })
   await page.keyboard.down('f')
   await expect(page.locator('#again')).toBeVisible({ timeout: 26000 })
-  await page.keyboard.up('f')
   await expect(page.locator('#again')).toBeDisabled()
   await expect(page.locator('#shade')).toBeVisible()
+  await expect(page.locator('.view canvas:not([hidden])')).toHaveCount(2)
+  expect(
+    await page.evaluate(() => ({
+      musicStopped: state.music.paused,
+      shotsStopped: state.clips.shot.every((c) => c.paused && !c.loop),
+      fanfare: state.clips.win.length,
+      repeating: state.clips.win[0].loop,
+    })),
+  ).toEqual({ musicStopped: true, shotsStopped: true, fanfare: 1, repeating: false })
   await page.waitForFunction(() => performance.now() > state.unlock)
+  expect(
+    await page.evaluate(
+      () =>
+        state.music.paused &&
+        Object.values(state.clips)
+          .flat()
+          .every((c) => c.paused || c.ended),
+    ),
+  ).toBe(true)
+  await page.keyboard.up('f')
   await page.click('#again')
   await expect(page.locator('#shade')).toBeHidden()
   expect(await page.evaluate(() => state.players[0].score)).toBe(0)

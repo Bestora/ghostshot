@@ -512,3 +512,55 @@ button:disabled:hover {
     font-size: 12px;
   }
 }
+
+/* Gamepad navigation shares the browser focus with keyboard navigation. */
+.gamepad #lobby button:focus,
+.gamepad #panel :focus {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+  filter: brightness(1.13);
+}
+.gamepad #lobby .slot:has(:focus) {
+  outline: 3px solid white;
+  outline-offset: 3px;
+  background: linear-gradient(color-mix(in srgb, var(--pc) 23%, #1a1033), #130f2c);
+}
+.gamepad #lobby .slot button:focus {
+  outline: none;
+}
+.gamepad #lobby button:hover:not(:focus),
+.gamepad #panel button:hover:not(:focus) {
+  outline: none;
+  filter: none;
+}
+#impact b {
+  font-size: 13px;
+  line-height: 1.8;
+  width: 2em;
+  border-radius: 5px;
+  background: #e7acff;
+}
+.pad-help {
+  display: none;
+  color: #b19ddb;
+  font-size: 14px;
+}
+.gamepad .pad-help {
+  display: block;
+}
+#panel label {
+  gap: 8px;
+}
+#panel input[type='range'] {
+  min-width: 64px;
+  width: min(41%, 160px);
+}
+@media (max-width: 700px) {
+  .gamepad .join {
+    font-size: clamp(10px, 2.4vw, 14px);
+    gap: 0.3em;
+  }
+  .gamepad .join i {
+    margin: 0 0.25em;
+  }
+}

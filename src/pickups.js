@@ -1,3 +1,4 @@
+import { fit, halfSize } from './world.js'
 export const bonuses = [
   {
     id: 'turbo',
@@ -18,7 +19,32 @@ export const bonuses = [
     symbol: ['0010100', '0110110', '1100011', '0010100', '0110110', '1100011', '1000001'],
   },
 ]
-export function stock(s, free) {
+// The last three items in each district sit on bridge decks or tunnel roofs.
+const outerRoutes = [
+  [
+    [-9, 20],
+    [20, -10],
+    [-20, 0],
+    [1, -21],
+    [18, 17],
+    [-20, -18],
+    [-13.5, 20, 3.6],
+    [20, -14, 3.6],
+    [-8, 5, 2.4],
+  ],
+  [
+    [-20, -2],
+    [13, 20],
+    [20, 1],
+    [1, -20],
+    [-15, 21],
+    [20, -20],
+    [-20, 2, 3.6],
+    [17, 20, 3.6],
+    [10, 3.1, 3.8],
+  ],
+]
+export function stock(s, free, previous = []) {
   const coords = [
     [-7, 7],
     [1, 1],
@@ -29,22 +55,30 @@ export function stock(s, free) {
     [3, 15],
     [3, -16],
     [-16, -16],
+    ...outerRoutes[s.activeArena || 0],
   ]
   s.pickups = coords
-    .map(([x, z], i) => {
+    .map(([x, z, y = 0], i) => {
       for (let d = 0; d <= 8; d++)
         for (let a = 0; a < 8; a++) {
           const u = x + Math.round(d * Math.cos((a * Math.PI) / 4)),
             v = z + Math.round(d * Math.sin((a * Math.PI) / 4))
-          if (Math.abs(u) < 19 && Math.abs(v) < 19 && free(u, v))
-            return { x: u, z: v, kind: i % 3, available: 0 }
+          if (Math.max(Math.abs(u), Math.abs(v)) > halfSize - 1) continue
+          if (y === 0 ? free(u, v) : fit(u, v, y) && !fit(u, v, y - 0.05))
+            return { x: u, y, z: v, kind: i % 3, available: previous[i]?.available ?? 0 }
         }
     })
     .filter(Boolean)
 }
 export function collect(s, p, sound) {
   for (const item of s.pickups) {
-    if (p.y > 1.8 || item.available > s.time || Math.hypot(p.x - item.x, p.z - item.z) > 1.15) continue
+    if (
+      p.y < item.y - 0.25 ||
+      p.y > item.y + 1.8 ||
+      item.available > s.time ||
+      Math.hypot(p.x - item.x, p.z - item.z) > 1.15
+    )
+      continue
     const bonus = bonuses[item.kind]
     item.available = s.time + 17
     p[bonus.id] = s.time + (bonus.id === 'shield' ? 14 : 8)
@@ -57,7 +91,7 @@ export function pickupModels(T, scene, items) {
   // Pack the extruded pixel symbols into one instanced mesh per pickup.
   const geometry = new T.BoxGeometry()
   const transform = new T.Matrix4()
-  return items.map(({ kind, x, z }) => {
+  return items.map(({ kind, x, y, z }) => {
     const { color, symbol } = bonuses[kind]
     const cubes = symbol
       .join('')
@@ -75,13 +109,13 @@ export function pickupModels(T, scene, items) {
       }),
     )
     mesh.scale.setScalar(0.68)
-    mesh.position.set(x, 1, z)
+    mesh.position.set(x, y + 1, z)
     scene.add(mesh)
     const ring = new T.Mesh(
       new T.RingGeometry(0.69, 0.78, 16),
       new T.MeshBasicMaterial({ color, side: T.DoubleSide }),
     )
-    ring.position.set(x, 0.023, z)
+    ring.position.set(x, y + 0.03, z)
     ring.rotation.x = -Math.PI / 2
     scene.add(ring)
     return { mesh, ring }

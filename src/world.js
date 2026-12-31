@@ -1,8 +1,14 @@
+// World coordinates use X east, Z south. Box tuples are [x, z, width, depth, top, base, kind].
+export const halfSize = 26
+const edge = halfSize + 0.5
+const boundary = [
+  [-edge, 0, 1, 2 * edge + 1, 5],
+  [edge, 0, 1, 2 * edge + 1, 5],
+  [0, -edge, 2 * halfSize, 1, 5],
+  [0, edge, 2 * halfSize, 1, 5],
+]
 const downtown = [
-  [-20.5, 0, 1, 42, 5],
-  [20.5, 0, 1, 42, 5],
-  [0, -20.5, 40, 1, 5],
-  [0, 20.5, 40, 1, 5],
+  ...boundary,
   [-13, -11, 6, 6, 11],
   [-3, -14, 5, 4, 5.3],
   [6, -12, 6, 3, 7],
@@ -21,9 +27,21 @@ const downtown = [
   [8, 7, 3, 2, 2.3],
   [-13, 14, 2, 2, 2],
   [1, 17, 2, 2, 2.4],
+  // West transmitter, north arcade and south hotel.
+  [-21, -8, 4, 6, 15, 0, 'relay'],
+  [-18, -22, 5, 3, 7],
+  [-13, -19, 4, 4, 2.2],
+  [-4, -21, 5, 4, 8],
+  [14, -22.5, 3, 2.8, 12],
+  [-23, 12, 2, 7, 8],
+  [10, 21, 4, 5, 13, 0, 'hotel'],
+  [14, 22, 3, 2, 2.1],
+  [21, 19.5, 3, 4, 7],
+  [20, 10, 4, 4, 2.3],
+  [23, 4, 2, 4, 7],
 ]
 const docks = [
-  ...downtown.slice(0, 4),
+  ...boundary,
   [-15, -13, 4, 8, 7],
   [-7, -14, 6, 3, 2.4],
   [2, -10, 5, 5, 5],
@@ -31,8 +49,8 @@ const docks = [
   [11, -4, 4, 3, 2.2],
   [15, 1, 3, 6, 4.7],
   [5, 4, 5, 4, 3.8],
-  [13, 13, 5, 7, 2.4],
-  [-14, 3, 6, 5, 8],
+  [13, 13, 5, 6, 2.4],
+  [-14, 3, 5, 5, 8],
   [-4, 13, 7, 4, 5.6],
   [3, 15, 3, 3, 2],
   [-16, 14, 3, 5, 2],
@@ -40,19 +58,34 @@ const docks = [
   [-5, 1, 2.5, 4, 8],
   [-9, 6, 3, 2, 2],
   [5, -3, 2, 2, 2],
+  // Stacked cargo around the piers and two gantry cranes.
+  [-21, -21, 4, 4, 14, 0, 'gantry'],
+  [-9, -23, 7, 2, 2.1],
+  [1, -16, 5, 2, 2.2],
+  [8.5, -21, 4, 6, 6.3],
+  [16, -22, 4, 2, 2.1],
+  [21, -14, 3, 6, 4.2],
+  [22, -6.5, 4, 5, 15, 0, 'gantry'],
+  [23, 6, 2, 8, 4.2],
+  [16, 7, 4, 2, 2.1],
+  [-7.5, 20.5, 6, 3, 6.3],
+  [-13, 18, 5, 2, 2.1],
+  [-21, 22, 3, 4, 4.2],
 ]
 export const walls = [],
   platforms = [],
   solids = [],
-  refuges = []
+  refuges = [],
+  tunnels = []
 export const districts = ['Neon City', 'Cyberdocks']
 const overlaps = (x, z, b, r = 0.34) =>
   Math.abs(x - b[0]) < b[2] / 2 + r && Math.abs(z - b[1]) < b[3] / 2 + r
 export const fit = (x, z, y) =>
+  Math.max(Math.abs(x), Math.abs(z)) <= halfSize - 0.34 + 1e-6 &&
   !solids.some((b) => overlaps(x, z, b) && y < b[4] - 0.001 && y + 1.68 > (b[5] || 0) + 0.001)
 export const free = (x, z) => fit(x, z, 0)
 export function configure(id) {
-  walls.length = platforms.length = solids.length = refuges.length = 0
+  walls.length = platforms.length = solids.length = refuges.length = tunnels.length = 0
   walls.push(...(id ? docks : downtown))
   // Platforms specify top and bottom independently, leaving the street open beneath.
   function stairs(x, z, dx, dz, width, h) {
@@ -70,7 +103,29 @@ export function configure(id) {
       ])
     }
   }
+  // A tunnel has solid side banks and a walkable, shot-blocking roof. The local
+  // long axis runs through both portals. Renderers use the same portal dimensions.
+  const level = 3.6
+  function tunnel(name, x, z, alongX, hue) {
+    const length = 12,
+      width = 4,
+      bank = 1.1,
+      clearance = 3
+    tunnels.push({ name, x, z, alongX, length, width, clearance, level, hue })
+    for (const dir of [-1, 1]) {
+      const offset = (dir * (width + bank)) / 2
+      platforms.push(
+        alongX
+          ? [x, z + offset, length, bank, clearance, 0, 'bank']
+          : [x + offset, z, bank, length, clearance, 0, 'bank'],
+      )
+    }
+    const span = width + 2 * bank
+    platforms.push([x, z, alongX ? length : span, alongX ? span : length, level, clearance, 'roof'])
+  }
   if (!id) {
+    tunnel('METRO', -9, 20, true, '#ff54bb')
+    tunnel('FLUX', 20, -10, false, '#5df5ff')
     platforms.push(
       [-8, 5, 8, 2.5, 2.4, 2.1, 'bridge'],
       [8, -5.7, 6, 2.6, 3.2, 2.85, 'bridge'],
@@ -78,25 +133,58 @@ export function configure(id) {
       [4, 13, 3, 3, 4.2, 0, 'plinth'],
       [-6, -11.2, 4, 2.4, 3, 2.65, 'bridge'],
       [-1.85, -10, 4.3, 2.5, 3, 2.65, 'bridge'],
+      // Low branch from the old west bridge to the new rooftop circuit.
+      [-10.9, 8.1, 2, 3.7, 2.4, 2.05, 'bridge'],
+      [-13.95, 10.95, 8.1, 2, 2.4, 2.05, 'bridge'],
+      [-19.5, 12, 3, 4, level, 0, 'plinth'],
+      [-19.5, 17.75, 3, 7.5, level, 3.25, 'bridge'],
+      [-16.5, 20, 3, 3, level, 3.25, 'bridge'],
+      [-1.5, 20, 3, 3, level, 3.25, 'bridge'],
+      // Raised corner over the north entrance of FLUX.
+      [20, -2.5, 2.6, 3, level, 3.25, 'bridge'],
+      [20, -18.4, 3, 4.8, level, 3.25, 'bridge'],
+      [15.5, -19.3, 6, 3, level, 3.25, 'bridge'],
+      [11, -19.3, 3, 3, level, 0, 'plinth'],
     )
+    stairs(-19.5, 4, 0, 6, 2.6, level)
+    stairs(6, 20, -6, 0, 2.6, level)
+    stairs(20, 5, 0, -6, 2.6, level)
+    stairs(3.5, -19.3, 6, 0, 2.6, level)
     stairs(-8.6, 0.1, 0, 3.65, 2.4, 2.4)
     stairs(8.35, 1.3, 0, -5.7, 2.4, 3.2)
     stairs(-6, -6.3, 0, -3.7, 2, 3)
   } else {
+    tunnel('PIER 1', -20, -2, false, '#ffb22f')
+    tunnel('PIER 2', 13, 20, true, '#30ffd4')
     platforms.push(
       [-9, 2, 8, 2, 3.3, 2.9, 'bridge'],
       [9, 3.1, 8, 2.2, 3.8, 3.5, 'bridge'],
       [4.5, -13, 8, 2, 3.1, 2.7, 'bridge'],
       [7, 12, 2.5, 6, 3, 2.6, 'bridge'],
+      // West conveyor continues above both exits and branches onto the quay.
+      [-20, 8, 3, 8, level, 3.25, 'bridge'],
+      [-15.25, 10, 6.5, 2.5, level, 3.25, 'bridge'],
+      [-20, -9.5, 3, 3, level, 3.25, 'bridge'],
+      [-12, -19.5, 8, 3, level, 3.25, 'bridge'],
+      // South loading lane turns at the east corner.
+      [5.5, 20, 3, 2.5, level, 3.25, 'bridge'],
+      [20.5, 15.25, 3, 12.5, level, 3.25, 'bridge'],
+      [16.5, 13, 5, 2.5, level, 3.25, 'bridge'],
+      [7, 15.9, 2.5, 1.8, 3, 2.6, 'bridge'],
     )
+    stairs(-20, 18, 0, -6, 2.5, level)
+    stairs(-20, -17, 0, 6, 2.5, level)
+    stairs(-2, -19.5, -6, 0, 2.5, level)
+    stairs(-2, 20, 6, 0, 2.5, level)
+    stairs(20.5, 3, 0, 6, 2.5, level)
     stairs(-9, -3, 0, 4, 2.3, 3.3)
     stairs(9, 8, 0, -3.8, 2.1, 3.8)
     stairs(7, -7, 0, -5, 2, 3.1)
     stairs(7, 4.5, 0, 4.5, 2, 3)
   }
   solids.push(...walls.map((b, i) => (i < 4 ? [...b.slice(0, 4), 100] : b)), ...platforms)
-  for (let x = -17; x <= 17; x += 4)
-    for (let z = -17; z <= 17; z += 4)
+  for (let x = -halfSize + 4; x < halfSize; x += 4)
+    for (let z = -halfSize + 4; z < halfSize; z += 4)
       if (free(x, z) && Math.abs(x) + Math.abs(z) >= 14) refuges.push([x, z])
 }
 configure(0)
