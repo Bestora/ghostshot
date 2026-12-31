@@ -8,7 +8,7 @@ A local split-screen shooter for one to four players. Read the other screens, fo
 
 ## Play
 
-Open the game in its own tab with WebGL 2 enabled, preferably in Chrome or Edge. Use HTTPS or localhost for the Gamepad API. If the browser blocks audio, click inside the game once.
+Open [Ghostshot on GitHub Pages](https://bestora.github.io/ghostshot/) in its own tab with WebGL 2 enabled, preferably in Chrome or Edge. Use HTTPS or localhost for the Gamepad API. If the browser blocks audio, click inside the game once.
 
 1. Connect Xbox controllers over USB or Bluetooth. Press **A** on each one to join.
 2. Choose a mode with **X**. Use **Y** or **RB** for the next map and **LB** for the previous one.
@@ -104,6 +104,12 @@ npm run dev
 ```
 
 Open [localhost:3000](http://localhost:3000/). Run `npm run build` to publish a new build to `dist/` and create an offline `Ghostshot.html` with embedded audio and fonts. Use `npm start` to serve an existing build.
+
+### GitHub Pages
+
+On every push to `main`, [the Pages workflow](.github/workflows/pages.yml) builds the game and publishes only the contents of `dist/`. For a fork, select **GitHub Actions** under **Settings → Pages → Source**. You can also deploy `main` manually from **Actions → Deploy Ghostshot to GitHub Pages → Run workflow**.
+
+### Live updates
 
 The web version checks `release.json` every 4.5 seconds. The host in `boot.js` retains players, input, positions and scores as it swaps modules and styles. Changes to the host itself require reopening the page. A manual reload ends the local session. The standalone HTML never checks for updates.
 

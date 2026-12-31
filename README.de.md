@@ -8,7 +8,7 @@ Lokaler 3D-Splitscreen-Shooter für zwei bis vier Personen am selben Bildschirm.
 
 ## Spielen
 
-Öffnet die Web-App in einem eigenen Tab, am besten in Chrome oder Edge mit WebGL 2. Die Gamepad-API benötigt einen sicheren Kontext wie HTTPS oder localhost. Falls der Browser den Ton sperrt, einmal in das Fenster klicken.
+Öffnet [Ghostshot auf GitHub Pages](https://bestora.github.io/ghostshot/) in einem eigenen Tab, am besten in Chrome oder Edge mit WebGL 2. Die Gamepad-API benötigt einen sicheren Kontext wie HTTPS oder localhost. Falls der Browser den Ton sperrt, einmal in das Fenster klicken.
 
 Ghostshot startet bei deutscher Browsersprache auf Deutsch, sonst auf Englisch. Wählt in den Einstellungen oben **Sprache / Language**, um zwischen **Auto**, **English** und **Deutsch** zu wechseln. Die Auswahl gilt für alle am Bildschirm und bleibt gespeichert, wenn der Browser lokalen Speicher zulässt.
 
@@ -101,6 +101,12 @@ npm run dev
 ```
 
 Der Server läuft standardmäßig auf Port 3000. `npm run build` aktualisiert die Dateien in `dist/` und erstellt zusätzlich eine offline spielbare `Ghostshot.html`. Mit `npm start` wird ein bestehender Build gestartet.
+
+### GitHub Pages
+
+Bei jedem Push auf `main` baut [der Pages-Workflow](.github/workflows/pages.yml) das Spiel und veröffentlicht nur den Inhalt von `dist/`. Für einen eigenen Fork unter **Settings → Pages → Source** die Option **GitHub Actions** wählen. Über **Actions → Deploy Ghostshot to GitHub Pages → Run workflow** lässt sich der Build auch manuell auf `main` starten.
+
+### Live-Updates
 
 Die geöffnete Web-App prüft alle 4,5 Sekunden die Datei `release.json`. Ein neuer Build ersetzt die Spielmodule und das Stylesheet im laufenden Tab. Die Sitzung mit Spielern, Positionen, Eingaben und Punkten bleibt in `boot.js`. Änderungen am Startcode selbst erfordern ein erneutes Öffnen. Eine manuelle Seitenaktualisierung beendet die lokale Sitzung. Die Offline-Datei enthält Musik und Effekte und bezieht keine Updates.
 

@@ -24,16 +24,16 @@ async function refresh() {
   loading = true
   let nextStyle
   try {
-    const meta = await (await fetch('/release.json', { cache: 'no-store' })).json()
+    const meta = await (await fetch('./release.json', { cache: 'no-store' })).json()
     const entry = meta['src/main.js']
     const key = JSON.stringify(entry)
     if (key === revision) return
-    const next = await import('/' + entry.file)
+    const next = await import('./' + entry.file)
     if (next.api !== 1 || typeof next.frame !== 'function') return
     nextStyle = document.createElement('link')
     nextStyle.rel = 'stylesheet'
     nextStyle.media = 'print'
-    nextStyle.href = '/' + entry.css[0]
+    nextStyle.href = entry.css[0]
     await new Promise((ok, fail) => {
       nextStyle.onload = ok
       nextStyle.onerror = fail

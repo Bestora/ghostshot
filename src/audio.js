@@ -24,7 +24,7 @@ export function sound(s, key) {
       s.music?.pause()
       s.pendingMusic = false
       s.song = theme
-      s.music = track(theme ? '/themes/' + theme + '.mp3' : '/ghostshot.mp3')
+      s.music = track(theme ? 'themes/' + theme + '.mp3' : 'ghostshot.mp3')
       s.music.loop = true
     }
     s.music.volume = s.muted ? 0 : s.volume
@@ -52,7 +52,7 @@ export function sound(s, key) {
   let effect = pool.find((clip) => clip.paused || clip.ended)
   if (!effect) {
     if (pool.length >= 5) return
-    effect = track(themed ? '/themes/' + s.theme + '-shot.mp3' : '/sfx/' + key + '.mp3')
+    effect = track(themed ? 'themes/' + s.theme + '-shot.mp3' : 'sfx/' + key + '.mp3')
     pool.push(effect)
   }
   effect.loop = false

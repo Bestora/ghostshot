@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { rolldown } from 'rolldown'
 const dir = process.argv[2] + '/'
 const read = (p) => readFileSync(p, 'utf8')
@@ -9,9 +10,15 @@ const {
   output: [{ code }],
 } = await build.generate({ format: 'iife', name: 'Ghostshot', minify: true })
 await build.close()
-const css = read(dir + entry.css[0]).replace(
-  /url\(\/?(assets\/[\w.-]+\.woff2)\)/g,
-  (_, file) => 'url(data:font/woff2;base64,' + readFileSync(dir + file).toString('base64') + ')',
+// Vite writes font URLs relative to the CSS file. The first page and the
+// portable build inline those fonts, while hot updates load the original CSS.
+const stylesheet = dir + entry.css[0]
+const css = read(stylesheet).replace(
+  /url\(\.\/([\w.-]+\.woff2)\)/g,
+  (_, file) =>
+    'url(data:font/woff2;base64,' +
+    readFileSync(join(dirname(stylesheet), file)).toString('base64') +
+    ')',
 )
 const credits = ['three', '@fontsource/press-start-2p', '@fontsource/space-grotesk']
   .map((lib) => lib + '\n' + read('node_modules/' + lib + '/LICENSE'))
@@ -49,11 +56,11 @@ if (dir === 'dist/') {
     ...['click', 'echo', 'hit', 'join', 'jump', 'shot', 'win'].map((k) => 'sfx/' + k + '.mp3'),
   ]
   const sound = Object.fromEntries(
-    paths.map((f) => ['/' + f, 'data:audio/mpeg;base64,' + readFileSync(dir + f).toString('base64')]),
+    paths.map((f) => [f, 'data:audio/mpeg;base64,' + readFileSync(dir + f).toString('base64')]),
   )
   const offline = html
     .replace(
-      '/ghost.svg',
+      './ghost.svg',
       'data:image/svg+xml;base64,' + readFileSync(dir + 'ghost.svg').toString('base64'),
     )
     .replace(
