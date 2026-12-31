@@ -1,3 +1,4 @@
+import { eye, centre } from './mobility.js'
 import { pufferRadius, wildProjectile, wildTrail } from './wildFlight.js'
 import { arsenal } from './arsenal.js'
 import { cast, solids } from './world.js'
@@ -5,7 +6,7 @@ import { palette } from './art.js'
 
 function aim(r, p, speed, yaw, pitch) {
   r.x = p.x
-  r.y = p.y + 1.35
+  r.y = eye(p) - 0.07
   r.z = p.z
   r.vx = Math.sin(yaw) * speed * Math.cos(pitch)
   r.vz = -Math.cos(yaw) * speed * Math.cos(pitch)
@@ -72,14 +73,18 @@ function reflect(r) {
 // A vertical blast under a bridge has zero horizontal range. Test the
 // complete segment in world space so the ceiling still blocks it.
 function exposed(r, p) {
-  return cast(r, p.x - r.x, p.z - r.z, 1, p.y + 1 - r.y, r.y) >= 1
+  return cast(r, p.x - r.x, p.z - r.z, 1, centre(p) - r.y, r.y) >= 1
 }
 function collide(s, r, owner, gun) {
   const radius = gun.puffer ? pufferRadius(r) + 0.37 : (gun.hitRadius ?? (gun.rocket ? 1 : 0.78))
   for (const p of s.horde?.enemies || s.players) {
     if (p === owner || p.dead || p.immune) continue
     const d = Math.hypot(p.x - r.x, p.z - r.z)
-    if (d > radius || Math.abs(r.y - (p.y + 1)) > (gun.puffer ? radius + 0.34 : 1.01)) continue
+    if (
+      d > radius ||
+      Math.abs(r.y - centre(p)) > (gun.puffer ? radius + 0.34 : 1.01 - 0.44 * (p.crouch || 0))
+    )
+      continue
     if (exposed(r, p)) return p
   }
 }
@@ -89,7 +94,7 @@ function detonate(s, r, owner, gun, score, sound) {
   sound('hit')
   for (const o of s.horde?.enemies || s.players) {
     const d = Math.hypot(o.x - r.x, o.z - r.z)
-    if (o === owner || o.dead || o.immune || Math.hypot(d, o.y + 1 - r.y) > size) continue
+    if (o === owner || o.dead || o.immune || Math.hypot(d, centre(o) - r.y) > size) continue
     if (!exposed(r, o)) continue
     score(s, owner, o, r.weapon)
     if (s.mode === 'end' || (s.gunGame && o.dead)) break
@@ -105,7 +110,7 @@ function seek(s, r, owner, dt) {
     if (p === owner || p.dead || p.immune) continue
     const x = p.x - r.x,
       z = p.z - r.z,
-      y = p.y + 1 - r.y
+      y = centre(p) - r.y
     const d = Math.hypot(x, y, z)
     if (d < 0.01 || d >= nearest || x * r.vx + y * r.vy + z * r.vz < 0.86 * arsenal[r.weapon].speed * d)
       continue
@@ -118,7 +123,7 @@ function seek(s, r, owner, dt) {
   const blend = 1 - Math.exp(-4.4 * dt)
   const k = (speed * blend) / nearest
   r.vx = (1 - blend) * r.vx + (target.x - r.x) * k
-  r.vy = (1 - blend) * r.vy + (target.y + 1 - r.y) * k
+  r.vy = (1 - blend) * r.vy + (centre(target) - r.y) * k
   r.vz = (1 - blend) * r.vz + (target.z - r.z) * k
   accelerate(r, speed / Math.hypot(r.vx, r.vy, r.vz))
 }
@@ -185,7 +190,7 @@ function advance(s, r, owner, gun, time, score, sound, rate) {
     if (gun.swarm) seek(s, r, owner, time)
     if (r.returning) {
       const x = owner.x - r.x,
-        y = owner.y + 1.35 - r.y,
+        y = eye(owner) - 0.07 - r.y,
         z = owner.z - r.z
       const d = Math.hypot(x, y, z)
       if (d < 0.35 || owner.dead) {
@@ -235,7 +240,7 @@ function advance(s, r, owner, gun, time, score, sound, rate) {
         break
       }
     }
-    if (r.returning && Math.hypot(owner.x - r.x, owner.y + 1.35 - r.y, owner.z - r.z) < 0.7 && !hit) {
+    if (r.returning && Math.hypot(owner.x - r.x, eye(owner) - 0.07 - r.y, owner.z - r.z) < 0.7 && !hit) {
       r.remaining = 0
       return
     }

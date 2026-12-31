@@ -33,6 +33,8 @@ Jeder verbindet seinen Xbox-Controller über USB oder Bluetooth und drückt in d
 | Bogen spannen | RT halten und loslassen | Linksklick oder F halten und loslassen |
 | Lanze vergrößern | LT | Linke Umschalttaste |
 | Springen | A | Leertaste |
+| Im Laufen rutschen | B | C |
+| Greifhaken setzen oder lösen | RB | R |
 | Echo | LB | Q |
 | Waffenwechsel im freien Spiel und Zombie-Koop | Y | E |
 | Roguelike-Upgrade | Steuerkreuz ← ↑ → | 1, 2, 3 |
@@ -42,7 +44,7 @@ Jeder verbindet seinen Xbox-Controller über USB oder Bluetooth und drückt in d
 | Einstellungen ändern | Hoch/runter zum Feld, links/rechts für den Wert | Maus |
 | Impact Frames | RB in der Pause oder den Einstellungen | Klick auf „Impact Frames“ |
 | Aliens und Dinosaurier in der Pause ein- oder ausschalten | LT und RT | Klick auf die Option |
-| Katapult | A im goldenen Ring | Leertaste |
+| Katapult | Über den goldenen Ring laufen oder A | Darüberlaufen oder Leertaste |
 | Portal | X im türkisfarbenen oder pinken Ring | X |
 | Siegtreffer und Laufwege erneut ansehen | X auf der Siegestafel | Klick auf „Wiederholung“ |
 
@@ -56,7 +58,11 @@ Bei Verbindungsverlust pausiert das Spiel. Ein Ersatzcontroller kann mit **A** d
 
 Alle 16 Karten haben einen eigenen Grundriss auf 52 × 52 Spieleinheiten. Jede bietet mindestens zwei Tunnel und 18 Power-ups. Bei „Unsichtbar“ erscheinen zusätzlich drei violette Augen. Für die Boni auf Brücken und Tunneldächern müsst ihr hinaufklettern.
 
-Drückt **A** auf einem goldenen Katapult, um auf die Dächer zu springen. Mit **X** auf einem Portal reist ihr zum anderen Ring derselben Farbe. Nach drei Sekunden könnt ihr wieder hindurch.
+Lauft über einen goldenen Ring, um automatisch abzuheben. Nach der Landung könnt ihr mit **A** erneut starten. Die grünen Pfeile der vier Boosterplatten pro Karte zeigen die Schubrichtung. Drückt beim Laufen **B**, um unter Schüssen durchzurutschen. Mit **A** nehmt ihr den Schwung in den Sprung mit.
+
+Zielt auf eine Wand oder Kante in bis zu 26 Metern Entfernung. Mit **RB** setzt ihr den Greifhaken, mit **RB** oder **A** löst ihr ihn wieder. Nach einem Treffer lädt der Haken 3,2 Sekunden lang auf. Verfehlt ihr das Ziel, bleibt er einsatzbereit.
+
+Auch Karten mit Portalen haben drei Sprungplatten. Mit **X** auf einem Portal reist ihr zum anderen Ring derselben Farbe. Nach drei Sekunden könnt ihr wieder hindurch.
 
 | Karte | Route | Ring |
 |---|---|---|

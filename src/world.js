@@ -309,7 +309,8 @@ export function parkour(p, a, dt, time, sound, e = {}) {
   const wallRun = id && !p.lock && Math.abs(along) > 0.45 && (p.runTime || 0) < 1.45
   p.wall = wallRun ? Math.sign(dx * nz - dz * nx) : 0
   p.roll = (p.roll || 0) + ((p.wall || 0) * 0.13 - (p.roll || 0)) * Math.min(1, dt * 11)
-  const speed = (p.turbo > time ? 9.3 : 6.25) * (1 + (p.haste || 0)) * (wallRun ? 1.46 : 1)
+  const pace = p.hook?.start != null ? 0.55 : p.slideUntil > time ? 0.64 : 1
+  const speed = pace * (p.turbo > time ? 9.3 : 6.25) * (1 + (p.haste || 0)) * (wallRun ? 1.46 : 1)
   if (wallRun) {
     p.vy = Math.max(-0.8, p.vy - 5 * dt)
     p.runTime = (p.runTime || 0) + dt
@@ -317,8 +318,11 @@ export function parkour(p, a, dt, time, sound, e = {}) {
   // A launch pad under lunar gravity would otherwise throw you over 19 m high.
   if (e.id === 'moon') p.vy = Math.min(10.4, Math.max(-6, p.vy))
   const [walkX, walkZ] = drift(p, e, dt, ux * speed, uz * speed)
-  const vx = (walkX + (p.boostX || 0)) * dt,
-    vz = (walkZ + (p.boostZ || 0)) * dt
+  const vx = (walkX + (p.boostX || 0) + (p.carryX || 0)) * dt,
+    vz = (walkZ + (p.boostZ || 0) + (p.carryZ || 0)) * dt
+  const drag = Math.exp(-dt * (p.grounded ? 1.95 : 1.25))
+  p.carryX = (p.carryX || 0) * drag
+  p.carryZ = (p.carryZ || 0) * drag
   p.boostX = (p.boostX || 0) * Math.exp(-dt * 3.4)
   p.boostZ = (p.boostZ || 0) * Math.exp(-dt * 3.4)
   // Substeps keep a fast wall jump from skipping stairs or passing through a ledge.
@@ -340,7 +344,8 @@ export function parkour(p, a, dt, time, sound, e = {}) {
         p.x = x
         p.z = z
         p.y = floor
-      }
+      } else if (axis === 'x') p.carryX = 0
+      else p.carryZ = 0
     }
     let floor = 0,
       ceiling = Infinity

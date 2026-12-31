@@ -989,3 +989,22 @@ html[lang='en'] .review .final-shot::after {
   flex-direction: column;
   gap: 0;
 }
+.view .abilities {
+  position: absolute;
+  right: 2%;
+  bottom: 4%;
+  padding: 0.65em 0.8em;
+  color: #91fff3;
+  background: #130b2ae8;
+  font-size: clamp(7px, min(0.89vw, 1.3vh), 14px);
+  white-space: pre-line;
+  line-height: 1.55;
+  text-align: right;
+  pointer-events: none;
+}
+.view .abilities.cooling {
+  color: #bdb2df;
+}
+.view .ammo:not([hidden]) + .abilities {
+  margin-bottom: 4em;
+}

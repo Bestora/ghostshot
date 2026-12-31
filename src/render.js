@@ -1,3 +1,5 @@
+import { eye, centre } from './mobility.js'
+import { tether } from './cable.js'
 import { tr, word } from './language.js'
 import { hordeModels } from './horde.js'
 import { offer } from './rogue.js'
@@ -74,7 +76,7 @@ export function init(s) {
       camera.add(gun)
       return gun
     })
-    return { spirit, outline, guns }
+    return { spirit, outline, guns, cable: tether(T, scene, color(p.id)) }
   })
   scene.add(camera)
   const match = document.getElementById('match')
@@ -98,7 +100,7 @@ export function init(s) {
   document.querySelector('#views').innerHTML = s.players
     .map(
       (p) =>
-        `<div class="view" style="--pc:${color(p.id)}"><strong></strong><div class="reticle">+</div><small></small><div class="notice"></div><div class="ammo" hidden></div><canvas hidden aria-hidden="true"></canvas><canvas class="scan" hidden aria-hidden="true"></canvas></div>`,
+        `<div class="view" style="--pc:${color(p.id)}"><strong></strong><div class="reticle">+</div><small></small><div class="notice"></div><div class="ammo" hidden></div><div class="abilities" hidden></div><canvas hidden aria-hidden="true"></canvas><canvas class="scan" hidden aria-hidden="true"></canvas></div>`,
     )
     .join('')
 }
@@ -134,15 +136,17 @@ function perspective(game, s, i, x, y, width, height, reveal) {
   renderer.clear()
   camera.aspect = width / height
   const punch = game.impact && !reveal && !p.dead ? kick(p, s.time) : 0
-  camera.fov = p.zoom ? 35 + punch * 2 : 76 + punch * 8
+  camera.fov = p.zoom ? 35 + punch * 2 : 76 + punch * 8 + (p.crouch || 0) * 6 + (p.hook ? 4 : 0)
   camera.updateProjectionMatrix()
-  camera.position.set(p.x, 1.42 + p.y, p.z)
+  camera.position.set(p.x, eye(p), p.z)
   camera.rotation.set(p.pitch, -p.yaw, (p.roll || 0) - 0.036 * punch, 'YXZ')
   const scan = !reveal && scanActive(s, p)
-  actors.forEach(({ spirit, guns }, j) => {
+  actors.forEach(({ spirit, guns, cable }, j) => {
     const o = s.players[j]
     spirit.visible = !scan && (reveal ? i !== j && !o.dead : visibleTo(s, p, o))
-    spirit.position.set(o.x, o.y + 1, o.z)
+    spirit.position.set(o.x, centre(o), o.z)
+    spirit.scale.y = 2.15 - 0.92 * (o.crouch || 0)
+    cable(o, camera, i === j, spirit.visible)
     guns.forEach((gun, k) => {
       gun.visible = i === j && !p.dead && !p.down && k === p.weapon && !p.zoom
       if (gun.visible) {
@@ -233,6 +237,26 @@ export function render(s) {
     if (!clip && scanActive(s, p)) drawScan(scan, s, p, width, height)
     else scan.hidden = true
     el.classList.toggle('killcam', !!clip)
+    const abilities = el.querySelector('.abilities')
+    abilities.hidden = !!(clip || p.dead || p.down || p.out)
+    if (!abilities.hidden) {
+      const hookKey = p.source === 'keys' ? 'R' : 'RB'
+      const status = p.hook
+        ? tr('HAKEN', 'GRAPPLE')
+        : p.missUntil > s.time
+          ? tr('KEIN HALT', 'NO ANCHOR')
+          : p.slideUntil > s.time
+            ? tr('RUTSCHEN', 'SLIDE')
+            : p.boostedUntil > s.time
+              ? 'BOOST'
+              : p.launchedUntil > s.time
+                ? tr('KATAPULT', 'JUMP PAD')
+                : p.hookReady > s.time
+                  ? Math.ceil(p.hookReady - s.time) + 's'
+                  : tr('HAKEN', 'HOOK')
+      abilities.textContent = '[' + hookKey + '] ' + status
+      abilities.classList.toggle('cooling', !p.hook && p.hookReady > s.time)
+    }
     const ammo = el.querySelector('.ammo')
     const magazine = !clip && !p.dead && !p.down && p.rounds > 0 && ammoTypes.find((a) => a.id === p.ammo)
     ammo.hidden = !magazine

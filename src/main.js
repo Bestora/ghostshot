@@ -571,6 +571,8 @@ function poll(s, dt) {
     // Holding A to confirm a menu must never also jump in the first gameplay frame.
     state.blockFire = buttons[7] && (scope !== 'play' || old?.blockFire)
     state.blockWarp = buttons[2] && (scope !== 'play' || old?.blockWarp)
+    state.blockSlide = buttons[1] && (scope !== 'play' || old?.blockSlide)
+    state.blockHook = buttons[5] && (scope !== 'play' || old?.blockHook)
     state.blockJump = buttons[0] && (scope !== 'play' || old?.blockJump)
     const locked = s.mode === 'end' && performance.now() < s.unlock
     const move = direction(state, old, s.mode === 'play' || locked ? null : scope)
@@ -606,6 +608,8 @@ function controls(s, p) {
       look: k('ArrowUp') - k('ArrowDown'),
       echo: k('KeyQ'),
       warp: k('KeyX'),
+      slide: k('KeyC'),
+      hook: k('KeyR'),
       choice: k('Digit1') ? 1 : k('Digit2') ? 2 : k('Digit3') ? 3 : 0,
       zoom: k('ShiftLeft'),
       switch: k('KeyE'),
@@ -628,6 +632,8 @@ function controls(s, p) {
     jump: pad.buttons[0] && !pad.blockJump,
     echo: pad.buttons[4],
     choice: pad.buttons[14] ? 1 : pad.buttons[12] ? 2 : pad.buttons[15] ? 3 : 0,
+    slide: pad.buttons[1] && !pad.blockSlide,
+    hook: pad.buttons[5] && !pad.blockHook,
     warp: pad.buttons[2] && !pad.blockWarp,
   }
 }

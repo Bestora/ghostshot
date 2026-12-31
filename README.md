@@ -37,10 +37,12 @@ If a controller disconnects, the game pauses. Press **A** on a replacement contr
 | Draw and release bow | Hold and release RT | Hold and release left click or F |
 | Zoom with the Lance | LT | Left Shift |
 | Jump | A | Space |
+| Slide while moving | B | C |
+| Grapple or release | RB | R |
 | Echo scan | LB | Q |
 | Cycle weapons in Free-for-all or Zombie co-op | Y | E |
 | Pick a Roguelike upgrade | D-pad ← ↑ → | 1, 2, 3 |
-| Use a launch pad or portal | A or X | Space or X |
+| Activate a portal | X | X |
 | Pause | Menu ☰ | P |
 | Navigate, select and return | D-pad or left stick, A and B | Click |
 | Scroll through help | Right stick | Mouse wheel |
@@ -89,7 +91,11 @@ Press **RB** in Settings or while paused to toggle Impact Frames. The first shot
 
 All 16 arenas have distinct layouts in a 52 × 52 footprint. Each has at least two tunnels, elevated routes and four moving platforms. Jump diagonally toward a wall and keep moving along it to wall-run. Jump again to push off.
 
-Press **A** on a gold launch pad to reach the rooftops. Press **X** on a portal to travel to the matching ring. Portals take three seconds to recharge.
+Run over a gold ring to jump automatically. On landing, step off and back on or press **A** to launch again. The green arrows on four boost strips per map show the direction of travel. Tap **B** while moving to slide under shots, then **A** to jump with the remaining speed.
+
+Aim at a surface within 26 metres and tap **RB** to grapple. Release with **RB** or jump off with **A**. A successful grapple has a 3.2-second cooldown. Missing leaves the hook ready.
+
+Portal arenas also have three jump pads. Press **X** on a portal to travel to the matching ring. Portals take three seconds to recharge.
 
 | Arena | Route | Ring |
 |---|---|---|

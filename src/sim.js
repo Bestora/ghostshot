@@ -6,6 +6,7 @@ import { initProps, stepProps } from './props.js'
 import { startRogue, pick, eliminate } from './rogue.js'
 import { startHorde, stepHorde } from './horde.js'
 import { maps } from './themes/index.js'
+import { mobility, resetMovement } from './mobility.js'
 import { usePlate } from './routes.js'
 import { shoot, fly } from './flight.js'
 import { stock, collect } from './pickups.js'
@@ -32,7 +33,7 @@ export function moveToStreet(p) {
 }
 export function spawn(i, arena) {
   const [x, z] = layouts[arena]?.starts[i] ?? spawns[i]
-  return {
+  const player = {
     x,
     z,
     y: 0,
@@ -62,6 +63,8 @@ export function spawn(i, arena) {
     revealedUntil: 0,
     impactAt: null,
   }
+  resetMovement(player)
+  return player
 }
 export function start(s) {
   s.impact ??= true
@@ -221,6 +224,7 @@ export function step(s, dt, controls, sound) {
     p.pitch = Math.max(-0.85, Math.min(0.85, p.pitch + (a.look || 0) * dt * 2 * s.sensitivity))
     const dx = Math.sin(p.yaw),
       dz = -Math.cos(p.yaw)
+    mobility(p, a, s.time, dt, sound)
     parkour(p, a, dt, s.time, sound, events)
     collect(s, p, sound)
     p.cool = Math.max(0, p.cool - dt)

@@ -1,3 +1,4 @@
+import { lanes } from './lanes.js'
 import { layouts } from './layouts/index.js'
 import { ammoTypes } from './arsenal.js'
 import { plates } from './routes.js'
@@ -124,6 +125,8 @@ export function stock(s, free, previous = []) {
   // Deal two sets over clear streets, away from launch pads, starts and other loot.
   const occupied = [
     ...plates(s.activeArena),
+    ...lanes[s.activeArena].boosts,
+    ...lanes[s.activeArena].jumps,
     ...s.players.map((p) => [p.x, p.z]),
     ...s.pickups.map((o) => [o.x, o.z]),
   ]
