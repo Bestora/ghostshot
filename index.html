@@ -1,45 +1,47 @@
 <!doctype html>
 <html lang="de">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#100b26">
-  <title>Ghostshot · Splitscreen Arena</title>
-  <link rel="icon" href="/ghost.svg">
-  <!-- styles -->
-</head>
-<body>
-  <canvas id="sky" aria-hidden="true"></canvas>
-  <main id="lobby">
-    <header>
-      <button id="devices"></button>
-      <div id="tools">
-        <button id="audio" aria-label="Ton"></button>
-        <button id="settings" title="Einstellungen" aria-label="Einstellungen"></button>
-        <button id="screen" title="Vollbild" aria-label="Vollbild"></button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#100b26" />
+    <title>Ghostshot · Splitscreen Arena</title>
+    <link rel="icon" href="/ghost.svg" />
+    <!-- styles -->
+  </head>
+  <body>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <main id="lobby">
+      <header>
+        <button id="devices"></button>
+        <div id="tools">
+          <button id="audio" aria-label="Ton"></button>
+          <button id="settings" title="Einstellungen" aria-label="Einstellungen"></button>
+          <button id="screen" title="Vollbild" aria-label="Vollbild"></button>
+        </div>
+      </header>
+      <div class="center">
+        <h1 aria-label="Ghostshot"><canvas id="logo" aria-hidden="true"></canvas></h1>
+        <div class="subtitle">SPLITSCREEN ARENA</div>
+        <div id="slots"></div>
+        <div class="join">
+          <span>Drücke</span> <b class="a">A</b> <span>am Controller zum Beitreten</span>
+        </div>
+        <button class="primary" id="start">SPIEL STARTEN</button>
       </div>
-    </header>
-    <div class="center">
-      <h1 aria-label="Ghostshot"><canvas id="logo" aria-hidden="true"></canvas></h1>
-      <div class="subtitle">SPLITSCREEN ARENA</div>
-      <div id="slots"></div>
-      <div class="join"><span>Drücke</span> <b class="a">A</b> <span>am Controller zum Beitreten</span></div>
-      <button class="primary" id="start">SPIEL STARTEN</button>
+      <footer>
+        <button id="rules">Spielregeln</button>
+        <button id="controls">Steuerung</button>
+      </footer>
+    </main>
+    <section id="match" hidden>
+      <canvas id="world"></canvas>
+      <div id="views"></div>
+      <button id="pause" aria-label="Pause">Ⅱ</button>
+    </section>
+    <div id="shade" hidden>
+      <section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></section>
     </div>
-    <footer>
-      <button id="rules">Spielregeln</button>
-      <button id="controls">Steuerung</button>
-    </footer>
-  </main>
-  <section id="match" hidden>
-    <canvas id="world"></canvas>
-    <div id="views"></div>
-    <button id="pause" aria-label="Pause">Ⅱ</button>
-  </section>
-  <div id="shade" hidden>
-    <section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></section>
-  </div>
-  <div id="toast" role="status" hidden></div>
-  <!-- bundle -->
-</body>
+    <div id="toast" role="status" hidden></div>
+    <!-- bundle -->
+  </body>
 </html>
