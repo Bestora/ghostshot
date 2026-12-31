@@ -57,32 +57,41 @@ function relief(scene, docks) {
   scene.add(board)
 }
 
-function pathLayer(scene, points, player) {
-  const color = palette[player.id][0]
+// One shared draw order for the whole match. With depth testing off the last
+// instance wins at crossings, even when the camera rotates or routes coincide.
+export function trails(scene, paths, players) {
   const segments = []
-  const shape = new T.BoxGeometry(1, 1, 1)
+  paths.forEach((points, index) => {
+    const color = new T.Color(palette[players[index].id][0])
+    for (let i = 1; i < points.length; i++) {
+      if (points[i].cut) continue
+      const a = points[i - 1],
+        b = points[i]
+      if (Math.hypot(a.x - b.x, (a.y - b.y) * 0.62, a.z - b.z) < 0.012) continue
+      segments.push({ a, b, color })
+    }
+  })
+  segments.sort((a, b) => a.b.t - b.b.t)
+  const shape = new T.BoxGeometry()
   const bars = (color, order) => {
     const mesh = new T.InstancedMesh(
       shape,
       new T.MeshBasicMaterial({ color, depthTest: false, depthWrite: false }),
-      Math.max(1, points.length),
+      Math.max(1, segments.length),
     )
     mesh.frustumCulled = false
     mesh.renderOrder = order
+    mesh.count = 0
     scene.add(mesh)
     return mesh
   }
   const border = bars('#100c28', 1),
-    line = bars(color, 2)
+    line = bars('#ffffff', 2)
   const obj = new T.Object3D()
-  for (let i = 1; i < points.length; i++) {
-    if (points[i].cut) continue
-    const a = vec(points[i - 1]),
-      b = vec(points[i])
+  const times = segments.map((segment, index) => {
+    const a = vec(segment.a),
+      b = vec(segment.b)
     const length = a.distanceTo(b)
-    if (length < 0.012) continue
-    const index = segments.length
-    segments.push(points[i].t)
     obj.position.lerpVectors(a, b, 0.5)
     obj.lookAt(b)
     for (const [mesh, scale] of [
@@ -93,7 +102,19 @@ function pathLayer(scene, points, player) {
       obj.updateMatrix()
       mesh.setMatrixAt(index, obj.matrix)
     }
+    line.setColorAt(index, segment.color)
+    return segment.b.t
+  })
+  let drawn = 0
+  return (t) => {
+    if (drawn && times[drawn - 1] > t) drawn = 0
+    while (drawn < times.length && times[drawn] <= t) drawn++
+    line.count = border.count = drawn
   }
+}
+
+function pathPin(scene, points, player) {
+  const color = palette[player.id][0]
   // Pin labels always face the camera. The moving dot marks the player's position.
   const canvas = document.createElement('canvas')
   canvas.width = 128
@@ -124,18 +145,14 @@ function pathLayer(scene, points, player) {
   pin.center.set(0.5, 0.21)
   pin.renderOrder = 3
   scene.add(pin)
-  let current = 0,
-    drawn = 0
+  let current = 0
   return (t) => {
     if (!points.length) {
       pin.visible = false
-      line.count = border.count = 0
       return
     }
-    if (points[current].t > t) current = drawn = 0
+    if (points[current].t > t) current = 0
     while (current + 1 < points.length && points[current + 1].t <= t) current++
-    while (drawn < segments.length && segments[drawn] <= t) drawn++
-    line.count = border.count = drawn
     const a = points[current],
       b = points[current + 1]
     pin.position.copy(vec(a))
@@ -165,7 +182,10 @@ export function prepareRecap(s) {
   const scene = new T.Scene()
   scene.background = new T.Color('#100c26')
   relief(scene, s.activeArena)
-  const paths = s.history.paths.map((points, i) => pathLayer(scene, points, s.players[i]))
+  const paths = [
+    trails(scene, s.history.paths, s.players),
+    ...s.history.paths.map((points, i) => pathPin(scene, points, s.players[i])),
+  ]
   const camera = new T.OrthographicCamera(-37, 37, 37, -37, 0.1, 180)
   $('shade').insertAdjacentHTML(
     'afterbegin',
