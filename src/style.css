@@ -697,3 +697,34 @@ button:disabled:hover {
     margin: 7px 0;
   }
 }
+.scenarios {
+  margin: 15px 0;
+  border-top: 1px solid #554080;
+  padding-top: 12px;
+}
+.scenarios strong {
+  font: 11px var(--pixel);
+}
+.scenarios .option b {
+  width: 2em;
+  font-size: 13px;
+  border-radius: 5px;
+  background: #78f5bd;
+}
+#dinosaurs b {
+  background: #ffc34f;
+}
+@media (max-height: 670px) and (orientation: landscape) {
+  #panel .option {
+    font-size: 14px;
+    padding: 5px 12px;
+    margin: 6px 0;
+  }
+  .scenarios {
+    margin: 8px 0;
+    padding-top: 5px;
+  }
+  #panel h2 {
+    margin-bottom: 6px;
+  }
+}

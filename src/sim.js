@@ -1,3 +1,6 @@
+import { installMovers, moveDecks } from './movers.js'
+import { schedule, hazard } from './events.js'
+import { initProps, stepProps } from './props.js'
 import { usePlate } from './routes.js'
 import { shoot, fly } from './flight.js'
 import { stock, collect } from './pickups.js'
@@ -69,6 +72,9 @@ export function start(s) {
   s.mode = 'play'
   s.time = 0
   stock(s, free)
+  s.alienAt = s.dinoAt = 0
+  installMovers(s)
+  initProps(s)
   s.blast = null
   s.gunGame = false
   s.shots = []
@@ -158,6 +164,9 @@ function bot(s, p, dt) {
 }
 export function step(s, dt, controls, sound) {
   s.time += dt
+  moveDecks(s)
+  if (s.props) stepProps(s, dt)
+  const events = schedule(s)
   fly(s, dt, score, sound)
   if (s.mode === 'end') return
   for (const p of s.players) {
@@ -175,6 +184,7 @@ export function step(s, dt, controls, sound) {
     }
     p.switching = a.switch
     usePlate(s, p, a, sound)
+    hazard(p, events, s.time)
     p.zoom = a.zoom && arsenal[p.weapon].scope
     p.yaw += (a.turn || 0) * dt * 3.1 * s.sensitivity * (p.zoom ? 0.4 : 1)
     p.pitch = Math.max(-0.85, Math.min(0.85, p.pitch + (a.look || 0) * dt * 2 * s.sensitivity))

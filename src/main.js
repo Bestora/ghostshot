@@ -1,5 +1,7 @@
 import { sound, stopRoundAudio } from './audio.js'
 import { beginHistory, recordPaths, recordFilm } from './history.js'
+import { installMovers } from './movers.js'
+import { initProps } from './props.js'
 import { closeRecap, prepareRecap, drawRecap } from './recap.js'
 import { impactDuration } from './impact.js'
 import '@fontsource/press-start-2p/latin.css'
@@ -101,6 +103,8 @@ function begin(s) {
 const visibility = ['Echo', 'Unsichtbar', 'Sichtbar']
 const speeds = [1, 0.75, 0.5, 1.25, 1.5]
 function optionText(s, id) {
+  if (id === 'aliens') return '<b>LT</b>Aliens · ' + (s.aliens ? 'An' : 'Aus')
+  if (id === 'dinosaurs') return '<b>RT</b>Dinosaurier · ' + (s.dinosaurs ? 'An' : 'Aus')
   if (id === 'visibility') return '<b>X</b>Sicht · ' + visibility[s.visibility]
   if (id === 'speed') return '<b>Y</b>Projektile · ' + Math.round(s.speed * 100) + ' %'
   return '<b>RB</b>Impact Frames · ' + (s.impact === false ? 'Aus' : 'An')
@@ -110,6 +114,14 @@ function optionButton(s, id) {
 }
 function options(s) {
   return ['visibility', 'speed', 'impact'].map((id) => optionButton(s, id)).join('')
+}
+function scenarios(s) {
+  return (
+    '<div class="scenarios"><strong>Szenarien</strong>' +
+    optionButton(s, 'aliens') +
+    optionButton(s, 'dinosaurs') +
+    '</div>'
+  )
 }
 function pause(s) {
   const selected =
@@ -125,7 +137,7 @@ function pause(s) {
       missing.map((p) => 'P' + (p.id + 1)).join(', ') +
       ' fehlt. Verbinden und mit A übernehmen.</p>'
     : ''
-  menu(s, 'Pause', hint + options(s) + '<button id="home">Zur Lobby</button>')
+  menu(s, 'Pause', hint + options(s) + scenarios(s) + '<button id="home">Zur Lobby</button>')
   focusPanel($(selected) || $('back'))
   if (missing.length) $('panel').scrollTop = 0
 }
@@ -187,6 +199,12 @@ function action(s, id, button, delta = 1) {
     s.arena = s.arena ? 0 : 1
     lobby(s)
   }
+  if (id === 'aliens' || id === 'dinosaurs') {
+    s[id] = !s[id]
+    s[id === 'aliens' ? 'alienAt' : 'dinoAt'] = s.mode === 'pause' ? s.time : 0
+    if ($(id)) $(id).innerHTML = optionText(s, id)
+    return
+  }
   if (id === 'visibility' || id === 'speed' || id === 'impact') {
     if (id === 'visibility') {
       s.visibility = (s.visibility + delta + visibility.length) % visibility.length
@@ -219,7 +237,8 @@ function action(s, id, button, delta = 1) {
               s[k] +
               '"></label>',
           )
-          .join(''),
+          .join('') +
+        scenarios(s),
     )
   if (id === 'rules')
     menu(
@@ -241,7 +260,7 @@ function action(s, id, button, delta = 1) {
     menu(
       s,
       'Steuerung',
-      '<p><strong>Menüs</strong> · Steuerkreuz oder linker Stick navigieren. A wählt aus, B geht zurück. Links und rechts ändern Werte. Mit dem rechten Stick scrollen.</p><p><strong>Lobby</strong> · A beitreten, B verlassen, X Modus, Y Karte. Auf „Spiel starten“ ändern links und rechts den Look. Mit A auf einem freien Platz einen Bot hinzufügen oder wieder entfernen. ☰ startet die Runde.</p><p><strong>Xbox</strong> · Linker Stick läuft, rechter zielt. RT feuert, LT zoomt mit der Lanze. Für den Bogen RT halten und zum Schießen loslassen. LB löst ein Echo aus. Menü pausiert.</p><p><strong>Karten</strong> · In Neon City katapultiert dich A von einem goldenen Ring nach oben. In Cyberdocks versetzt dich X zum gleichfarbigen Portal. Sammle bei „Unsichtbar“ violette Augen für LB.</p><p><strong>Wallrun</strong> · Mit A seitlich an eine Wand springen, daran entlanglaufen und mit A abstoßen.</p><p><strong>Pause</strong> · X schaltet die Sicht um, Y ändert das Projektiltempo und RB schaltet Impact Frames um.</p><p><strong>Solo</strong> · WASD, Maus oder Pfeiltasten, Klick oder F, Leertaste, Q für Echo, E für Waffenwechsel, P für Pause.</p>',
+      '<p><strong>Menüs</strong> · Steuerkreuz oder linker Stick navigieren. A wählt aus, B geht zurück. Links und rechts ändern Werte. Mit dem rechten Stick scrollen.</p><p><strong>Lobby</strong> · A beitreten, B verlassen, X Modus, Y Karte. Auf „Spiel starten“ ändern links und rechts den Look. Mit A auf einem freien Platz einen Bot hinzufügen oder wieder entfernen. ☰ startet die Runde.</p><p><strong>Xbox</strong> · Linker Stick läuft, rechter zielt. RT feuert, LT zoomt mit der Lanze. Für den Bogen RT halten und zum Schießen loslassen. LB löst ein Echo aus. Menü pausiert.</p><p><strong>Karten</strong> · In Neon City katapultiert dich A von einem goldenen Ring nach oben. In Cyberdocks versetzt dich X zum gleichfarbigen Portal. Sammle bei „Unsichtbar“ violette Augen für LB.</p><p><strong>Wallrun</strong> · Mit A seitlich an eine Wand springen, daran entlanglaufen und mit A abstoßen.</p><p><strong>Pause</strong> · X schaltet die Sicht um, Y ändert das Projektiltempo und RB schaltet Impact Frames um. LT aktiviert UFOs mit Traktorstrahlen, RT die Schockwellen des T-Rex. Beides lässt sich kombinieren.</p><p><strong>Solo</strong> · WASD, Maus oder Pfeiltasten, Klick oder F, Leertaste, Q für Echo, E für Waffenwechsel, P für Pause.</p>',
     )
   const data = button?.dataset
   if (data?.slot !== undefined || data?.id !== undefined) {
@@ -355,6 +374,8 @@ function panelPad(s, id, joined, press, move) {
     if (press(2)) return action(s, 'visibility')
     if (press(3)) return action(s, 'speed')
     if (press(5)) return action(s, 'impact')
+    if (press(6)) return action(s, 'aliens')
+    if (press(7)) return action(s, 'dinosaurs')
   }
   if (press(0)) {
     const el = document.activeElement
@@ -391,6 +412,7 @@ function poll(s, dt) {
     const press = (i) => buttons[i] && !old?.buttons[i]
     const state = { buttons, axes: pad.axes }
     // Holding A to confirm a menu must never also jump in the first gameplay frame.
+    state.blockFire = buttons[7] && (scope !== 'play' || old?.blockFire)
     state.blockWarp = buttons[2] && (scope !== 'play' || old?.blockWarp)
     state.blockJump = buttons[0] && (scope !== 'play' || old?.blockJump)
     const locked = s.mode === 'end' && performance.now() < s.unlock
@@ -444,7 +466,7 @@ function controls(s, p) {
     look: -axis(3),
     zoom: pad.buttons[6],
     switch: pad.buttons[3],
-    fire: pad.buttons[7],
+    fire: pad.buttons[7] && !pad.blockFire,
     jump: pad.buttons[0] && !pad.blockJump,
     echo: pad.buttons[4],
     warp: pad.buttons[2] && !pad.blockWarp,
@@ -497,9 +519,13 @@ export function mount(s) {
   if (s.mode !== 'lobby') {
     if (s.mode !== 'end') s.players.forEach(moveToStreet)
     stock(s, free, s.pickups)
+    installMovers(s)
+    if (!s.props) initProps(s)
     init(s)
     render(s)
   }
+  if (s.panel === 'Einstellungen' && !$('aliens'))
+    $('back').insertAdjacentHTML('beforebegin', scenarios(s))
   if (s.mode === 'pause') pause(s)
   if (s.mode === 'end' && s.history) prepareRecap(s)
 }

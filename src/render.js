@@ -1,3 +1,6 @@
+import { eventModels } from './events.js'
+import { deckModels } from './movers.js'
+import { propModels } from './props.js'
 import { playback } from './history.js'
 import { flightMeshes } from './flight.js'
 import { visibleTo } from './sim.js'
@@ -69,6 +72,9 @@ export function init(s) {
     camera,
     actors,
     blast,
+    props: propModels(T, scene),
+    decks: deckModels(T, scene, s.activeArena),
+    events: eventModels(T, scene),
     skyLife: skyLife(T, scene, s.activeArena),
     routes: routeLights(T, scene, s.activeArena),
     flight: flightMeshes(T, scene),
@@ -84,6 +90,8 @@ export function init(s) {
 
 function sceneFrame(game, s) {
   const { blast } = game.gfx
+  game.gfx.events(game, s.time)
+  game.gfx.decks(s.time)
   game.gfx.skyLife(s.time)
   game.gfx.routes(s.time)
   game.gfx.flight(s)
@@ -169,6 +177,7 @@ export function render(s) {
   const w = innerWidth,
     h = innerHeight
   if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
+  s.gfx.props(s)
   let live = false
   const n = s.players.length
   renderer.setScissorTest(true)
@@ -215,7 +224,13 @@ export function render(s) {
       arsenal[p.weapon].name.toUpperCase()
     el.children[1].style.opacity = p.cool > 0.1 ? 0.45 : 1
     el.children[2].textContent =
-      (p.wall ? 'WALLRUN  ' : '') +
+      (p.beamed
+        ? 'TRAKTORSTRAHL  '
+        : s.time - p.lastStomp < 0.55
+          ? 'STAMPFER  '
+          : p.wall
+            ? 'WALLRUN  '
+            : '') +
       bonuses
         .filter((b) => !b.charge && p[b.id] > s.time)
         .map((b) => b.name + ' ' + Math.ceil(p[b.id] - s.time) + 's\n')
