@@ -204,11 +204,12 @@ export function render(s) {
     el.classList.toggle('killcam', !!clip)
     if (clip) {
       const killer = s.players[clip.index]
-      el.style.setProperty('--kc', color(killer.id))
-      el.children[0].textContent = 'KILLCAM · P' + (killer.id + 1)
+      el.style.setProperty('--remaining', (p.dead / 1.43) * 100 + '%')
+      el.children[0].textContent = 'KILLCAM · SICHT P' + (killer.id + 1)
       el.children[1].style.opacity = 1
-      el.children[2].textContent = 'ALLE SICHTBAR  ·  ' + p.dead.toFixed(1) + 's'
-      el.children[3].textContent = ''
+      el.children[2].textContent =
+        'P' + (p.id + 1) + ' · Wiedereinstieg in ' + p.dead.toFixed(1).replace('.', ',') + ' s'
+      el.children[3].textContent = 'WIEDERHOLUNG'
       el.classList.remove('dead')
       return
     }
