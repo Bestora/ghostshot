@@ -1125,3 +1125,117 @@ html[lang='en'] .review .final-shot::after {
   border: 2px solid #685292;
   border-radius: 6px;
 }
+
+/* The small speaker fader and the full mixer use the same local master level. */
+.level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+.level input {
+  cursor: pointer;
+  margin: 0;
+  accent-color: #59effd;
+  height: 26px;
+}
+.level output {
+  color: #59effd;
+  min-width: 3.3em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#tools .level {
+  padding: 0 12px;
+  font-size: 14px;
+  margin-left: -6px;
+  background: #211639;
+  border-radius: 6px;
+  border: 2px solid #685292;
+}
+#tools .level span {
+  display: none;
+}
+#quickVolume {
+  width: clamp(72px, 8vw, 130px);
+}
+@media (max-width: 850px) {
+  #tools .level {
+    display: none;
+  }
+}
+.mixer {
+  margin: 12px 0;
+  background: #150d2c;
+  border: 1px solid #59467d;
+  padding: 10px 14px;
+  border-radius: 7px;
+}
+.mixer > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+#panel #mixMute {
+  font-size: 13px;
+  padding: 4px 8px;
+  margin: 0;
+}
+#panel .level {
+  display: grid;
+  grid-template-columns: minmax(60px, 1fr) minmax(64px, 2fr) auto;
+  margin: 2px 0;
+  font-size: 15px;
+}
+#panel .level input {
+  width: 100%;
+}
+#panel .level:first-of-type input {
+  accent-color: #ffcd49;
+}
+#panel .level:first-of-type output {
+  color: #ffcd49;
+}
+
+/* Leave the middle of the header clear for the logo on small laptops. */
+@media (min-width: 701px) and (max-width: 1450px) {
+  header {
+    top: 1.65%;
+  }
+  #tools {
+    gap: 7px;
+  }
+  #tools button {
+    width: 36px;
+    height: 36px;
+  }
+  #tools button .icon,
+  #devices .icon {
+    width: 20px;
+    height: 20px;
+  }
+  #devices,
+  #online {
+    font-size: 14px;
+    padding: 0.4em 0.65em;
+    height: 36px;
+  }
+  #tools .level {
+    padding: 0 8px;
+    margin-left: -3px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1199px) {
+  #tools .level output,
+  #online::before {
+    display: none;
+  }
+  #quickVolume {
+    width: 75px;
+  }
+  #logo {
+    max-width: calc(95vw - 460px);
+  }
+}

@@ -4,7 +4,7 @@ import { startCrates } from './crates.js'
 import { initLanguage, changeLanguage, languageLabel, tr, word } from './language.js'
 import { controlsHelp, rules } from './help.js'
 import { initParty, eventIds, eventName, eventHint, enabledEvents, gaps, replan } from './scenarios.js'
-import { sound, stopRoundAudio } from './audio.js'
+import { initAudio, mixer, refreshAudio, toggleMute, sound, stopRoundAudio } from './audio.js'
 import { beginHistory, recordPaths, recordFilm } from './history.js'
 import { installMovers } from './movers.js'
 import { initProps } from './props.js'
@@ -53,11 +53,11 @@ function lobby(s) {
     $('online').classList.toggle('hosting', !!s.net?.host)
   }
 
-  $('audio').title = s.muted ? tr('Ton einschalten', 'Unmute') : tr('Ton ausschalten', 'Mute')
+  refreshAudio(s)
   $('settings').title = word('Einstellungen')
   $('screen').title = word('Vollbild')
   $('pause').title = tr('Spiel pausieren', 'Pause game')
-  for (const id of ['audio', 'settings', 'screen', 'pause']) $(id).setAttribute('aria-label', $(id).title)
+  for (const id of ['settings', 'screen', 'pause']) $(id).setAttribute('aria-label', $(id).title)
   $('lobby').hidden = s.mode !== 'lobby'
   $('match').hidden = s.mode === 'lobby'
   $('devices').innerHTML =
@@ -66,7 +66,6 @@ function lobby(s) {
       ? tr('Controller blockiert', 'Controllers blocked')
       : s.pads.size + tr(' Controller', s.pads.size === 1 ? ' controller' : ' controllers'))
   $('devices').setAttribute('aria-label', $('devices').textContent + ' · ' + word('Steuerung'))
-  $('audio').innerHTML = icon(s.muted ? 'muted' : 'audio')
   $('settings').innerHTML = icon('settings')
   $('screen').innerHTML = icon('screen')
   $('pause').innerHTML = icon('pause')
@@ -323,6 +322,7 @@ function pause(s) {
       hint +
       options(s) +
       scenarios(s) +
+      mixer(s) +
       '<button id="home">' +
       tr('Zur Lobby', 'Back to lobby') +
       '</button>',
@@ -355,22 +355,12 @@ function showSettings(s) {
       ' <input id="goal" type="number" min="1" max="30" value="' +
       (s.scoreLimit || 5) +
       '"></label>' +
-      ['volume', 'effects', 'sensitivity']
-        .map(
-          (k, i) =>
-            '<label>' +
-            tr(['Musik', 'Effekte', 'Empfindlichkeit'], ['Music', 'Effects', 'Sensitivity'])[i] +
-            '<input id="' +
-            k +
-            '" type="range" min="' +
-            (i === 2 ? 0.2 : 0) +
-            '" max="' +
-            (i === 2 ? 2 : 1) +
-            '" step=".01" value="' +
-            s[k] +
-            '"></label>',
-        )
-        .join('') +
+      mixer(s) +
+      '<label>' +
+      tr('Empfindlichkeit', 'Sensitivity') +
+      '<input id="sensitivity" type="range" min=".2" max="2" step=".01" value="' +
+      s.sensitivity +
+      '"></label>' +
       scenarios(s),
   )
 }
@@ -381,6 +371,7 @@ function action(s, id, button, delta = 1) {
     s.recap.done = null
     return
   }
+  if (id === 'audio' || id === 'mixMute') return toggleMute(s)
   sound(s, 'click')
   if (onlineAction(s, id, ui)) return
   if (id === 'home' || (id === 'back' && s.mode === 'end')) return home(s)
@@ -397,12 +388,6 @@ function action(s, id, button, delta = 1) {
   }
   if (id === 'pause') pause(s)
   if (id === 'start' || id === 'again') begin(s)
-  if (id === 'audio') {
-    s.muted = !s.muted
-    $('toast').hidden = true
-    sound(s)
-    lobby(s)
-  }
   if (id === 'screen') {
     const fallback = () =>
       menu(
@@ -676,7 +661,7 @@ function poll(s, dt) {
         if (press(9)) guestSend(n, { pause: true })
         continue
       }
-      if (s.mode === 'lobby' && move?.x) {
+      if (s.mode === 'lobby' && move?.x && !document.activeElement?.matches('input[type=range]')) {
         guestSend(n, { skin: move.x })
         continue
       }
@@ -743,6 +728,7 @@ function controls(s, p) {
 }
 export function mount(s) {
   initLanguage(s)
+  initAudio(s)
   initParty(s)
   s.impact ??= true
   if (mountOnline(s, ui)) return
@@ -816,9 +802,8 @@ function winLock(s) {
   }
 }
 function readSettings(s) {
-  for (const k of ['volume', 'sensitivity', 'effects']) s[k] = Number($(k).value)
+  s.sensitivity = Number($('sensitivity').value)
   s.scoreLimit = s.goal = Math.max(1, Math.min(30, Math.round(Number($('goal').value))))
-  if (s.music) s.music.volume = s.muted ? 0 : s.volume
 }
 function resultTitle(s) {
   return s.horde

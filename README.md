@@ -18,6 +18,8 @@ The game uses English by default and switches to German for German browser local
 
 If a controller disconnects, the game pauses. Press **A** on a replacement controller to reclaim the missing slot and **Menu ☰** to resume.
 
+Adjust **Master**, **Music** and **Effects** in Settings or Pause. On Xbox, select a slider with **↑ ↓** and adjust it with **← →**. On wider screens, the lobby also has a master slider next to the speaker. Each browser remembers its own levels when local storage is available.
+
 ## Play online with friends
 
 1. The host connects the local controllers, leaves seats open for guests and selects **Online → Create room → Copy link**. Share the link privately. **Lobby** keeps the room open.

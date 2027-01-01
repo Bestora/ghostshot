@@ -1,5 +1,5 @@
 import { tr, word } from './language.js'
-import { sound, stopRoundAudio } from './audio.js'
+import { mixer, sound, stopRoundAudio } from './audio.js'
 import { beginHistory, recordFilm, recordPaths } from './history.js'
 import { closeRecap, prepareRecap, drawRecap } from './recap.js'
 import { configure } from './world.js'
@@ -157,13 +157,7 @@ export function onlineAction(s, id, ui) {
     if (id === 'leaveGame') leave(s, ui)
     else if (id === 'pause' && s.mode === 'play') guestSend(n, { pause: true })
     else if (id === 'guestSkin') guestSend(n, { skin: 1 })
-    else if (id === 'guestSound') {
-      s.muted = !s.muted
-      sound(s)
-      n.lobbyStamp = null
-      if ($('guestSound'))
-        $('guestSound').textContent = s.muted ? tr('Ton an', 'Unmute') : tr('Ton aus', 'Mute')
-    } else if (id === 'review' && s.recap) {
+    else if (id === 'review' && s.recap) {
       s.recap.start = performance.now()
       s.recap.done = null
     }
@@ -211,6 +205,7 @@ function guestLobby(s, n, ui) {
   const stamp = JSON.stringify([s.slots, s.skins, s.arena, s.nextMode, n.pad, s.impact, path])
   if (n.lobbyStamp === stamp) return
   n.lobbyStamp = stamp
+  const focused = document.activeElement?.id
   const seat = n.seat
   const cards = s.slots
     .map(
@@ -244,13 +239,10 @@ function guestLobby(s, n, ui) {
       '<button id="guestSkin">↔ ' +
       lookNames[s.skins[seat]] +
       '</button>' +
-      '<button id="guestSound">' +
-      tr('Ton', 'Sound') +
-      ' · ' +
-      (s.muted ? tr('Aus', 'Off') : tr('An', 'On')) +
-      '</button>' +
+      mixer(s) +
       (s.impact ? '<p class="privacy">' + ui.warning() + '</p>' : ''),
   )
+  if (focused && $('panel').contains($(focused))) $(focused).focus()
   document.querySelectorAll('#guests canvas').forEach((el, i) => ghost(el, i, s.skins[i], !s.slots[i]))
 }
 
@@ -307,11 +299,7 @@ function applyWorld(s, n, ui) {
       s,
       ui,
       'Pause',
-      '<p>' +
-        tr('Der Host setzt die Runde fort.', 'Waiting for the host to resume.') +
-        '</p><button id="guestSound">' +
-        (s.muted ? tr('Ton an', 'Unmute') : tr('Ton aus', 'Mute')) +
-        '</button>',
+      '<p>' + tr('Der Host setzt die Runde fort.', 'Waiting for the host to resume.') + '</p>' + mixer(s),
     )
   } else if (s.mode === 'end') {
     stopRoundAudio(s)

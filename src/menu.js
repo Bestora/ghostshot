@@ -113,6 +113,7 @@ export function navigatePanel({ x, y }, action) {
     const amount = el.type === 'number' ? 1 : 5
     if (x > 0) el.stepUp(amount)
     else el.stepDown(amount)
+    el.dispatchEvent(new Event('input', { bubbles: true }))
     focusPanel(el)
     return
   }

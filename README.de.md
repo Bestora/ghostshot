@@ -14,6 +14,8 @@ Ghostshot startet bei deutscher Browsersprache auf Deutsch, sonst auf Englisch. 
 
 Jeder verbindet seinen Xbox-Controller über USB oder Bluetooth und drückt in der Lobby **A**. Mit **Menü ☰** startet ihr das Match. Ein Spieler mit Tastatur ist nicht erforderlich.
 
+Unter **Einstellungen** und in der **Pause** könnt ihr **Gesamt**, **Musik** und **Effekte** regeln. Wählt am Xbox-Controller mit **↑ ↓** den Regler und ändert den Wert mit **← →**. Auf breiten Bildschirmen sitzt der Gesamtregler auch neben dem Lautsprecher in der Lobby. Jeder Browser merkt sich seine eigenen Werte, wenn lokaler Speicher verfügbar ist.
+
 ## Online mit Freunden
 
 1. Der Host verbindet seine lokalen Controller, lässt Plätze für Gäste frei und wählt **Online → Raum erstellen → Link kopieren**. Teilt den Link privat. **Zur Lobby** lässt den Raum offen.
