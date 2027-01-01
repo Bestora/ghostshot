@@ -44,7 +44,7 @@ export function navigateLobby(s, joined, { x, y }) {
   const key = s.lobbyKey || 'start'
   const cards = s.slots.map((_, i) => 'seat' + i)
   const rows = [
-    ['devices', 'audio', 'settings', 'screen'],
+    ['devices', 'online', 'audio', 'settings', 'screen'],
     ...(matchMedia('(max-width: 700px) and (orientation: portrait)').matches
       ? [cards.slice(0, 2), cards.slice(2)]
       : [cards]),
@@ -109,7 +109,7 @@ export function navigatePanel({ x, y }, action) {
     return
   }
   const el = document.activeElement
-  if (x && el.matches('input') && panel.contains(el)) {
+  if (x && el.matches('input[type=range],input[type=number]') && panel.contains(el)) {
     const amount = el.type === 'number' ? 1 : 5
     if (x > 0) el.stepUp(amount)
     else el.stepDown(amount)

@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Lokaler 3D-Splitscreen-Shooter für zwei bis vier Personen am selben Bildschirm. Zum Üben genügt ein Controller oder eine Tastatur mit Maus. Im Einzelspiel ergänzt Ghostshot automatisch einen Bot. Im Zombie-Koop könnt ihr allein antreten.
+3D-Splitscreen-Shooter für bis zu vier Personen, lokal und online. Alle sehen dieselben Perspektiven und können anhand der Umgebung die anderen finden. Zum Üben genügt ein Controller oder eine Tastatur mit Maus. Im Einzelspiel ergänzt Ghostshot automatisch einen Bot. Im Zombie-Koop könnt ihr allein antreten.
 
 **Epilepsiewarnung** · Die standardmäßig aktiven Impact Frames erzeugen starke Lichteffekte und Kamerabewegungen. Bei Lichtempfindlichkeit vor dem Spiel unter **Einstellungen** mit **RB** ausschalten.
 
@@ -13,6 +13,15 @@ Lokaler 3D-Splitscreen-Shooter für zwei bis vier Personen am selben Bildschirm.
 Ghostshot startet bei deutscher Browsersprache auf Deutsch, sonst auf Englisch. Wählt in den Einstellungen oben **Sprache / Language**, um zwischen **Auto**, **English** und **Deutsch** zu wechseln. Die Auswahl gilt für alle am Bildschirm und bleibt gespeichert, wenn der Browser lokalen Speicher zulässt.
 
 Jeder verbindet seinen Xbox-Controller über USB oder Bluetooth und drückt in der Lobby **A**. Mit **Menü ☰** startet ihr das Match. Ein Spieler mit Tastatur ist nicht erforderlich.
+
+## Online mit Freunden
+
+1. Der Host verbindet seine lokalen Controller, lässt Plätze für Gäste frei und wählt **Online → Raum erstellen → Link kopieren**. Teilt den Link privat. **Zur Lobby** lässt den Raum offen.
+2. Jeder Gast öffnet den Link auf einem eigenen Gerät und drückt **A** oder klickt **Beitreten**. Pro Gastgerät spielt eine Person. Mit **← →** wechselt ihr den Look. Im Spiel ist eure Perspektive mit **DU** markiert.
+3. Sobald die Gäste in der Lobby stehen, startet der Host mit **Menü ☰**. Der Host steuert Karte, Modus, Regeln und Revanche. Jeder kann pausieren, der Host setzt fort. Neue Gäste können zwischen den Runden beitreten.
+4. Lasst den Host-Tab im Vordergrund. Bricht die Verbindung zu einem Gast ab, pausiert die Runde und ein Bot übernimmt bis zum Rundenende. **Online → Raum schließen** oder das Schließen des Host-Tabs beendet den Raum.
+
+Online spielt ihr am besten über [GitHub Pages](https://bestora.github.io/ghostshot/). Nur beim Erstellen oder Betreten eines Raums verbindet sich Ghostshot mit einem öffentlichen MQTT-Server über WebSocket (EMQX, HiveMQ oder Mosquitto). Der Link enthält den Zugangsschlüssel hinter dem `#`. Der Browser verschlüsselt die Daten für jeden Gast separat. Wenn eine direkte WebRTC-Verbindung gelingt, läuft das Spiel darüber, sonst weiter über den WebSocket. Bei einer Direktverbindung kann die Gegenseite eure IP-Adresse sehen. Spielt mit Personen, denen ihr vertraut. Öffentliche Server können ausfallen und die Verzögerung kann höher sein. Erstellt bei einem Ausfall einen neuen Raum und teilt den neuen Link.
 
 ## Screenshots
 
@@ -168,7 +177,7 @@ Die Aufnahme bleibt im Arbeitsspeicher des aktuellen Tabs. Das Spiel speichert P
 
 ## Lokal entwickeln
 
-Node.js 22.12 oder neuer und npm verwenden.
+Node.js 22.19 oder neuer und npm verwenden.
 
 ```sh
 npm ci
@@ -190,3 +199,7 @@ Die geöffnete Web-App prüft alle 4,5 Sekunden die Datei `release.json`. Ein ne
 ## Entwicklung und Assets
 
 Die 3D-Darstellung nutzt Three.js. Stadt, Figuren, Waffen und Pixelgrafik entstehen aus den Modulen in `src/`. Die Musik „Nightshift“, die vierzehn zusätzlichen Themenstücke und die Soundeffekte wurden für Ghostshot erzeugt. Die Schriftarten Press Start 2P und Space Grotesk werden über Fontsource lokal eingebunden.
+
+### Netzwerk testen
+
+Die automatisierten Online-Tests verwenden einen lokalen MQTT-Server. Mit `VITE_GHOSTSHOT_MQTT=wss://example.org/mqtt npm run build` könnt ihr für alle Geräte denselben eigenen MQTT-Server festlegen. Er muss anonyme WebSocket-Verbindungen und das Senden und Abonnieren von Themen unter `ghostshot/v1/` erlauben. Verwendet für private Server eine eigene gehostete Version auf allen Geräten.

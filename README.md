@@ -2,7 +2,7 @@
 
 [Deutsche Anleitung](README.de.md)
 
-A local split-screen shooter for one to four players. Read the other screens, follow projectile trails and use landmarks to find invisible opponents. Everyone plays on one computer with their own controller. A solo player can practice against a bot or take on the zombie horde alone.
+A split-screen shooter for one to four players, locally and online. Read the other screens, follow projectile trails and use landmarks to find invisible opponents. Everyone sees the same viewpoints, even on different computers. A solo player can practice against a bot or take on the zombie horde alone.
 
 **Photosensitivity warning** · Impact Frames add intense light effects, high-contrast hit frames and camera movement. They start enabled. Press **RB** in Settings to switch them off before playing.
 
@@ -17,6 +17,15 @@ Open [Ghostshot on GitHub Pages](https://bestora.github.io/ghostshot/) in its ow
 The game uses English by default and switches to German for German browser locales. In **Settings → Language**, select **Auto**, **English** or **Deutsch**. The language applies to everyone on the same screen. The browser remembers the choice when local storage is available.
 
 If a controller disconnects, the game pauses. Press **A** on a replacement controller to reclaim the missing slot and **Menu ☰** to resume.
+
+## Play online with friends
+
+1. The host connects the local controllers, leaves seats open for guests and selects **Online → Create room → Copy link**. Share the link privately. **Lobby** keeps the room open.
+2. Each guest opens the link on their own device and presses **A** or clicks **Join**. Each guest device controls one player. Use **← →** to change your style. Look for **YOU** on your viewport.
+3. Once the guests appear in the lobby, the host presses **Menu ☰**. The host chooses maps, modes, rules and rematches. Anyone can pause and the host resumes. New guests can join between rounds.
+4. Keep the host tab in the foreground. If a guest disconnects, the game pauses and a bot takes over until the round ends. **Online → Close room** or closing the host tab ends the room.
+
+Use [GitHub Pages](https://bestora.github.io/ghostshot/) for online play. Creating or joining a room connects to a public MQTT broker over WebSocket (EMQX, HiveMQ or Mosquitto). The invitation secret stays in the URL fragment after the `#`. Browsers encrypt data separately for each guest. Gameplay switches to direct WebRTC when available and continues over WebSocket otherwise. Direct connections may reveal your IP address to other players. Only play with people you trust. Public brokers can go offline or add latency. In case of an outage, create a new room and share the new invitation.
 
 ## Screenshots
 
@@ -169,7 +178,7 @@ The current tab keeps route samples and short simulation snapshots in memory. St
 
 ## Development
 
-Use Node.js 22.12 or newer and npm.
+Use Node.js 22.19 or newer and npm.
 
 ```sh
 npm ci
@@ -187,6 +196,10 @@ On every push to `main`, [the Pages workflow](.github/workflows/pages.yml) build
 The web version checks `release.json` every 4.5 seconds. The host in `boot.js` retains players, input, positions and scores as it swaps modules and styles. Changes to the host itself require reopening the page. A manual reload ends the local session. The standalone HTML never checks for updates.
 
 Run `npm test` to build into `staging/` and run Playwright on port 3100. Install Chromium with `npx playwright install chromium` if needed. The tests simulate Xbox controllers through the browser API and leave the live build alone.
+
+### Network tests
+
+The automated multiplayer tests use a local MQTT broker. Set `VITE_GHOSTSHOT_MQTT=wss://example.org/mqtt npm run build` to configure a custom MQTT endpoint. It must support anonymous WebSocket clients and allow publishing and subscribing under `ghostshot/v1/`. Use the same hosted build on all devices for a private broker.
 
 ## Assets
 

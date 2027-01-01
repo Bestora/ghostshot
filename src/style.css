@@ -1034,3 +1034,94 @@ html[lang='en'] .review .final-shot::after {
     700 clamp(10px, min(1.15vw, 1.7vh), 18px)/1.12 'Space Grotesk',
     sans-serif;
 }
+
+#online {
+  margin-right: auto;
+  margin-left: 0.55em;
+  color: #5cfbff;
+  border-color: #428aa7;
+}
+#online::before {
+  content: '';
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  width: 0.55em;
+  height: 0.55em;
+}
+#online.hosting {
+  color: #7ce56a;
+}
+#online.hosting::before {
+  display: none;
+}
+#inviteLink {
+  width: 100%;
+  border: 1px solid #5cfbff;
+  border-radius: 4px;
+  padding: 0.8em;
+  background: #100a26;
+  color: #fff;
+  margin-bottom: 0.6em;
+}
+#onlineStatus {
+  color: #5cfbff;
+}
+#panel :is(#hostRoom, #joinRoom, #copyInvite, #guestSkin) {
+  background: #ffcd49;
+  color: #211639;
+  border-color: #ffe490;
+}
+#panel .privacy {
+  font-size: 0.82em;
+  color: #dfd3f7;
+}
+#guests {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  text-align: center;
+  gap: 0.35em;
+  margin-top: 0.8em;
+  font-size: 0.8em;
+}
+#guests > div {
+  background: #100a26;
+  border: 1px solid currentColor;
+  border-radius: 0.4em;
+  padding: 0.65em 0;
+}
+#guests canvas {
+  display: block;
+  height: min(8vh, 64px);
+  max-width: 100%;
+  margin: 0 auto 0.4em;
+  object-fit: contain;
+}
+@media (max-width: 620px), (max-height: 520px) {
+  #online {
+    font-size: 12px;
+    padding: 0.45em 0.55em;
+  }
+  #online::before {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  header #devices {
+    font-size: 11px;
+    gap: 4px;
+  }
+  #devices .icon {
+    display: none;
+  }
+}
+#readyWait {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 1em;
+  color: #51f5ff;
+  background: #100a26;
+  border: 2px solid #685292;
+  border-radius: 6px;
+}

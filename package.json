@@ -11,13 +11,17 @@
   "dependencies": {
     "@fontsource/press-start-2p": "^6.0.1",
     "@fontsource/space-grotesk": "^6.0.2",
+    "fflate": "0.8.4",
+    "mqtt": "5.18.1",
     "three": "^0.188.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "aedes": "2.2.1",
     "prettier": "^3.10.3",
     "rolldown": "^1.6.0",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "ws": "8.23.4"
   },
   "private": true
 }

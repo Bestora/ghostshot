@@ -1,3 +1,5 @@
+import { broadcast, guestSend, remoteControls } from './network.js'
+import { mountOnline, onlineAction, tickOnline, guestFrame } from './online.js'
 import { startCrates } from './crates.js'
 import { initLanguage, changeLanguage, languageLabel, tr, word } from './language.js'
 import { controlsHelp, rules } from './help.js'
@@ -33,15 +35,24 @@ import {
 export const api = 1
 const $ = (id) => document.getElementById(id)
 const name = (v) =>
-  v === 'keys'
-    ? icon('pad') + tr(' Beitreten', ' Join')
-    : v === 'bot'
-      ? icon('bot') + tr(' Bot entfernen', ' Remove bot')
-      : v === null
-        ? icon('bot') + tr(' Bot hinzufügen', ' Add bot')
-        : icon('pad') + ' Controller ' + (v + 1)
+  v === 'remote'
+    ? '● Online'
+    : v === 'keys'
+      ? icon('pad') + tr(' Beitreten', ' Join')
+      : v === 'bot'
+        ? icon('bot') + tr(' Bot entfernen', ' Remove bot')
+        : v === null
+          ? icon('bot') + tr(' Bot hinzufügen', ' Add bot')
+          : icon('pad') + ' Controller ' + (v + 1)
 const modes = { gun: 'Gun Game', classic: 'Jeder gegen jeden', rogue: 'Roguelike', horde: 'Zombie-Koop' }
+const ui = { lobby, menu, pause, controls, warning, modes, resultTitle, scores }
 function lobby(s) {
+  if (s.net?.active) return
+  if ($('online')) {
+    $('online').textContent = s.net?.host ? '● Online · ' + s.net.peers.size : 'Online'
+    $('online').classList.toggle('hosting', !!s.net?.host)
+  }
+
   $('audio').title = s.muted ? tr('Ton einschalten', 'Unmute') : tr('Ton ausschalten', 'Mute')
   $('settings').title = word('Einstellungen')
   $('screen').title = word('Vollbild')
@@ -107,13 +118,16 @@ function menu(s, title, content) {
   s.panel = title
   if (title) {
     const help =
-      title === 'Einstellungen'
-        ? tr('↕ Auswahl · ↔ Wert · A Bestätigen · B Zurück', '↕ Select · ↔ Adjust · A Confirm · B Back')
-        : s.mode === 'end' || s.mode === 'pause'
-          ? tr('✛ Auswahl · A Bestätigen · B Zurück', '✛ Select · A Confirm · B Back')
-          : tr('↕ Scrollen · A / B Schließen', '↕ Scroll · A / B Close')
+      title === 'Online' || s.net?.active
+        ? tr('✛ Auswahl · A Bestätigen', '✛ Select · A Confirm')
+        : title === 'Einstellungen'
+          ? tr('↕ Auswahl · ↔ Wert · A Bestätigen · B Zurück', '↕ Select · ↔ Adjust · A Confirm · B Back')
+          : s.mode === 'end' || s.mode === 'pause'
+            ? tr('✛ Auswahl · A Bestätigen · B Zurück', '✛ Select · A Confirm · B Back')
+            : tr('↕ Scrollen · A / B Schließen', '↕ Scroll · A / B Close')
     $('panel').innerHTML =
-      `<h2 id="heading">${word(title)}</h2><div class="pad-help">${help}</div>${content}<button id="back">${s.mode === 'end' ? tr('Zur Lobby', 'Back to lobby') : s.mode === 'pause' ? tr('Fortsetzen', 'Resume') : tr('Schließen', 'Close')}</button>`
+      `<h2 id="heading"></h2><div class="pad-help">${help}</div>${content}<button id="back">${s.mode === 'end' ? tr('Zur Lobby', 'Back to lobby') : s.mode === 'pause' ? tr('Fortsetzen', 'Resume') : tr('Schließen', 'Close')}</button>`
+    $('heading').textContent = word(title)
     const first = $('visibility') || $('panel').querySelector('button')
     first.focus({ preventScroll: true })
     $('panel').scrollTop = 0
@@ -130,11 +144,23 @@ function begin(s) {
   closeRecap(s)
   if (s.slots.every((x) => x === null || x === 'bot')) s.slots[0] = 'keys'
   start(s)
+  if (s.net?.host) {
+    s.net.round++
+    s.net.loading = new Set(s.net.peers.keys())
+    s.net.readyBy = performance.now() + 40000
+  }
   beginHistory(s)
   sound(s)
   init(s)
   lobby(s)
   menu(s, null)
+  if (s.net?.loading?.size) {
+    render(s)
+    $('match').insertAdjacentHTML(
+      'beforeend',
+      '<div id="readyWait" role="status">' + tr('Arena wird geladen …', 'Loading arena …') + '</div>',
+    )
+  }
   if (s.slots.includes('keys'))
     $('world')
       .requestPointerLock?.()
@@ -288,7 +314,13 @@ function pause(s) {
   menu(
     s,
     'Pause',
-    hint +
+    (s.net?.lost != null
+      ? '<p>P' +
+        (s.net.lost + 1) +
+        tr(' hat den Raum verlassen. Ein Bot übernimmt.', ' left the room. A bot takes over.') +
+        '</p>'
+      : '') +
+      hint +
       options(s) +
       scenarios(s) +
       '<button id="home">' +
@@ -304,6 +336,8 @@ function home(s) {
   s.history = s.film = null
   document.exitPointerLock?.()
   s.mode = 'lobby'
+  s.net?.loading?.clear()
+  $('readyWait')?.remove()
   sound(s)
   s.lobbyKey = 'start'
   s.slots = s.slots.map((x) => (typeof x === 'number' && !s.pads.has(x) ? null : x))
@@ -348,6 +382,7 @@ function action(s, id, button, delta = 1) {
     return
   }
   sound(s, 'click')
+  if (onlineAction(s, id, ui)) return
   if (id === 'home' || (id === 'back' && s.mode === 'end')) return home(s)
   if (id === 'back') {
     if (s.mode === 'pause') {
@@ -442,6 +477,7 @@ function action(s, id, button, delta = 1) {
   const data = button?.dataset
   if (data?.slot !== undefined || data?.id !== undefined) {
     const i = Number(data.slot ?? data.id)
+    if (s.slots[i] === 'remote') return action(s, 'online')
     if (data.slot !== undefined && s.slots[i] === 'keys') {
       menu(
         s,
@@ -454,7 +490,10 @@ function action(s, id, button, delta = 1) {
       return
     }
     if (data.id !== undefined && s.slots[i] !== null) s.skins[i] = nextLook(s.skins[i])
-    else s.slots[i] = s.slots[i] === null ? 'bot' : null
+    else {
+      s.slots[i] = s.slots[i] === null ? 'bot' : null
+      if (s.net?.host && !s.slots.some((v) => typeof v === 'number' || v === 'keys')) s.slots[i] = 'keys'
+    }
     lobby(s)
   }
 }
@@ -475,7 +514,7 @@ export function input(s, e) {
     if (e.repeat) return
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (s.panel) action(s, 'back')
-      else if (s.mode === 'play') pause(s)
+      else if (s.mode === 'play') action(s, 'pause')
     } else if (
       e.code === 'Enter' &&
       s.mode === 'lobby' &&
@@ -492,6 +531,7 @@ export function input(s, e) {
     s.keys.clear()
   }
   if (s.mode === 'play') {
+    const n = s.net?.active ? s.net : null
     const p = s.players.find((o) => o.source === 'keys')
     if (!p) return
     if (e.type === 'mousedown' && e.target === $('world')) {
@@ -503,8 +543,15 @@ export function input(s, e) {
     }
     if (e.type === 'mouseup') s.fire = false
     if (e.type === 'mousemove' && (document.pointerLockElement || s.fire)) {
-      p.yaw += e.movementX * 0.0026 * s.sensitivity
-      p.pitch -= e.movementY * 0.0022 * s.sensitivity
+      const dx = e.movementX * 0.0026 * s.sensitivity,
+        dy = -e.movementY * 0.0022 * s.sensitivity
+      if (n) {
+        n.dx += dx
+        n.dy += dy
+      } else {
+        p.yaw += dx
+        p.pitch += dy
+      }
     }
   }
 }
@@ -523,7 +570,8 @@ function lobbyPad(s, id, joined, press, move) {
     return
   }
   if (press(1)) {
-    s.slots[joined] = null
+    s.slots[joined] =
+      s.net?.host && !s.slots.some((v) => typeof v === 'number' && v !== id) ? 'keys' : null
     sound(s, 'click')
     lobby(s)
   } else if (press(9)) action(s, 'start')
@@ -541,7 +589,7 @@ function lobbyPad(s, id, joined, press, move) {
 
 function panelPad(s, id, joined, press, move) {
   if (s.mode === 'end' && press(2)) return action(s, 'review')
-  if (s.mode === 'pause' && press(0) && joined < 0) {
+  if (!s.net?.active && s.mode === 'pause' && press(0) && joined < 0) {
     const p = s.players.find((p) => typeof p.source === 'number' && !s.pads.has(p.source))
     if (p) {
       p.source = id
@@ -580,8 +628,15 @@ function poll(s, dt) {
   for (const idx of s.pads.keys())
     if (!pads.some((p) => p.index === idx)) {
       s.pads.delete(idx)
+      if (s.net?.active && s.net.pad === idx) {
+        s.net.pad = undefined
+        s.net.lobbyStamp = null
+        if (s.mode === 'play') guestSend(s.net, { pause: true })
+      }
       if (s.slots.includes(idx)) {
-        if (s.mode === 'lobby') s.slots[s.slots.indexOf(idx)] = null
+        if (s.mode === 'lobby')
+          s.slots[s.slots.indexOf(idx)] =
+            s.net?.host && !s.slots.some((v) => typeof v === 'number' && v !== idx) ? 'keys' : null
         else if (s.mode === 'play' || s.mode === 'pause') pause(s)
       }
       lobby(s)
@@ -608,6 +663,24 @@ function poll(s, dt) {
     }
     // A second pad must not confirm an action on a freshly opened screen in the same frame.
     if (locked || scope !== (s.panel || s.mode)) continue
+    if (s.net?.active) {
+      const n = s.net
+      if (n.pad == null && press(0)) {
+        n.pad = id
+        n.lobbyStamp = null
+        state.blockJump = true
+        continue
+      }
+      if (n.pad !== id) continue
+      if (s.mode === 'play') {
+        if (press(9)) guestSend(n, { pause: true })
+        continue
+      }
+      if (s.mode === 'lobby' && move?.x) {
+        guestSend(n, { skin: move.x })
+        continue
+      }
+    }
     const joined = s.slots.indexOf(id)
     if (s.mode === 'play') {
       if (press(9) && joined >= 0) {
@@ -619,11 +692,15 @@ function poll(s, dt) {
     if (s.panel) scrollPanel(state, dt)
     if (!move && !buttons.some((_, i) => press(i))) continue
     padMode(true)
-    if (s.panel) panelPad(s, id, joined, press, move)
-    else if (s.mode === 'lobby') lobbyPad(s, id, joined, press, move)
+    if (s.panel) {
+      const joining = press(0) && document.activeElement?.id === 'joinRoom'
+      panelPad(s, id, joined, press, move)
+      if (joining && s.net) s.net.pad = id
+    } else if (s.mode === 'lobby') lobbyPad(s, id, joined, press, move)
   }
 }
 function controls(s, p) {
+  if (p.source === 'remote') return remoteControls(s, p)
   if (p.source === 'keys') {
     const k = (key) => Number(s.keys.has(key))
     return {
@@ -668,6 +745,7 @@ export function mount(s) {
   initLanguage(s)
   initParty(s)
   s.impact ??= true
+  if (mountOnline(s, ui)) return
   if (s.mode === 'end') stopRoundAudio(s)
   s.visibility ??= 0
   s.speed ??= 1
@@ -742,7 +820,37 @@ function readSettings(s) {
   s.scoreLimit = s.goal = Math.max(1, Math.min(30, Math.round(Number($('goal').value))))
   if (s.music) s.music.volume = s.muted ? 0 : s.volume
 }
+function resultTitle(s) {
+  return s.horde
+    ? s.horde.won
+      ? tr('Team gewinnt!', 'Team victory!')
+      : tr('Überrannt!', 'Overrun!')
+    : 'P' + (s.winner + 1) + tr(' gewinnt!', ' wins!')
+}
+function scores(s) {
+  return s.players
+    .slice()
+    .sort((a, b) => b.score - a.score)
+    .map(
+      (p) =>
+        '<p style="color:' +
+        palette[p.id][0] +
+        '">' +
+        tr('Spieler ', 'Player ') +
+        (p.id + 1) +
+        ' · ' +
+        p.score +
+        '</p>',
+    )
+    .join('')
+}
 export function frame(s, dt) {
+  tickOnline(s, ui)
+  if (s.net?.active) {
+    poll(s, dt)
+    guestFrame(s, ui)
+    return
+  }
   if (s.mode === 'end') {
     winLock(s)
     drawRecap(s)
@@ -750,11 +858,23 @@ export function frame(s, dt) {
   poll(s, dt)
   if (s.panel === 'Einstellungen') readSettings(s)
   if (s.mode === 'play') {
+    // Don't give the host a head start while another device is building the arena.
+    if (s.net?.loading?.size && performance.now() < s.net.readyBy) {
+      broadcast(s, s.net, performance.now())
+      return
+    }
+    if (s.net?.loading) {
+      s.net.loading = null
+      $('readyWait')?.remove()
+    }
     step(
       s,
       dt,
       (p) => controls(s, p),
-      (key) => sound(s, key),
+      (key) => {
+        sound(s, key)
+        if (s.net?.host && s.net.peers.size) s.net.sounds[key] = s.net.seq + 1
+      },
     )
     recordPaths(s)
     recordFilm(s)
@@ -766,26 +886,8 @@ export function frame(s, dt) {
       s.fire = false
       menu(
         s,
-        s.horde
-          ? s.horde.won
-            ? tr('Team gewinnt!', 'Team victory!')
-            : tr('Überrannt!', 'Overrun!')
-          : 'P' + (s.winner + 1) + tr(' gewinnt!', ' wins!'),
-        s.players
-          .slice()
-          .sort((a, b) => b.score - a.score)
-          .map(
-            (p) =>
-              '<p style="color:' +
-              palette[p.id][0] +
-              '">' +
-              tr('Spieler ', 'Player ') +
-              (p.id + 1) +
-              ' · ' +
-              p.score +
-              '</p>',
-          )
-          .join('') +
+        resultTitle(s),
+        scores(s) +
           '<p id="countdown"></p><button id="review">X · ' +
           tr('Wiederholung', 'Replay') +
           '</button><button id="again">' +
@@ -800,4 +902,5 @@ export function frame(s, dt) {
       winLock(s)
     }
   }
+  if (s.net?.host) broadcast(s, s.net, performance.now())
 }

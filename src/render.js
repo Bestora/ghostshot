@@ -314,7 +314,7 @@ export function render(s) {
     el.children[0].firstElementChild.textContent =
       'P' +
       (p.id + 1) +
-      (p.source === 'bot' ? ' BOT' : '') +
+      (p.source === 'bot' ? ' BOT' : s.net?.seat === p.id ? tr(' DU', ' YOU') : '') +
       '  ' +
       (s.horde
         ? 'W' + s.horde.wave + '/5  ' + p.hp + ' HP'

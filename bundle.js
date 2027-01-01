@@ -20,8 +20,8 @@ const css = read(stylesheet).replace(
     readFileSync(join(dirname(stylesheet), file)).toString('base64') +
     ')',
 )
-const credits = ['three', '@fontsource/press-start-2p', '@fontsource/space-grotesk']
-  .map((lib) => lib + '\n' + read('node_modules/' + lib + '/LICENSE'))
+const credits = ['three', 'mqtt', 'fflate', '@fontsource/press-start-2p', '@fontsource/space-grotesk']
+  .map((lib) => lib + '\n' + read('node_modules/' + lib + (lib === 'mqtt' ? '/LICENSE.md' : '/LICENSE')))
   .join('\n\n')
 const html = read('index.html')
   .replace('</body>', () => '<script type="text/plain" id="licenses">' + credits + '</script>\n</body>')
