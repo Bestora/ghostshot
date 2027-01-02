@@ -130,7 +130,7 @@ Press **RB** in Settings or while paused to toggle Impact Frames. The first shot
 
 ## Arenas
 
-All 16 arenas have distinct layouts in a 52 × 52 footprint. Each has at least two tunnels, elevated routes and four moving platforms. Jump diagonally toward a wall and keep moving along it to wall-run. Jump again to push off.
+All 17 arenas have distinct layouts in a 52 × 52 footprint. Each has at least two tunnels, elevated routes and four moving platforms. Jump diagonally toward a wall and keep moving along it to wall-run. Jump again to push off.
 
 Run over a gold ring to jump automatically. On landing, step off and back on or press **A** to launch again. The green arrows on four boost strips per map show the direction of travel. Tap **B** while moving to slide under shots, then **A** to jump with the remaining speed.
 
@@ -156,6 +156,9 @@ Portal arenas also have three jump pads. Press **X** on a portal to travel to th
 | Bubble Bath | Follow the tub rim or climb the soap bars to the shower rail | Portal |
 | Cookie Factory | Race through three ovens or take the wafer steps to the icing station | Launch pad |
 | Penny Palace | Hop up five piano keys to the claw gantry over the pinball lane | Launch pad |
+| Sunken Reef | Swim through the grottoes or over the stone arch with its luminous pearl | Bubble vent |
+
+**Sunken Reef** is arena 17. Press LB once from Neon City to reach it. Swim where you look and coast when you release the controls. Hold Space or A to ascend, C or B to dive. Use currents and bubble vents to move around the reef. The underwater scenario replaces random events for the entire round. Switching maps restores normal movement.
 
 Shots and collisions can send balls, tables, chairs and parasols flying.
 

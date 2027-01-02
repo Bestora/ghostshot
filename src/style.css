@@ -233,6 +233,20 @@ h1 {
   position: absolute;
   top: 30%;
 }
+#mapHint {
+  margin: -1.2vh auto 1.4vh;
+  width: fit-content;
+  max-width: 90%;
+  padding: 2px 10px;
+  text-wrap: balance;
+  text-align: center;
+  color: #9dfff0;
+  background: #06243ae6;
+  border-radius: 4px;
+  font:
+    700 clamp(10px, min(1.5vw, 1.7vh), 14px) 'Space Grotesk',
+    sans-serif;
+}
 @media (max-width: 700px) and (orientation: portrait) {
   .center {
     width: 90vw;
@@ -1237,5 +1251,55 @@ html[lang='en'] .review .final-shot::after {
   }
   #logo {
     max-width: calc(95vw - 460px);
+  }
+}
+/* Reserve room for the permanent map controls on short landscape screens. */
+@media (orientation: landscape) and (max-height: 430px) {
+  .center:has(#mapHint:not([hidden])) {
+    #logo {
+      width: 49%;
+    }
+    .subtitle {
+      display: none;
+    }
+    #slots {
+      margin-top: 2vh;
+    }
+  }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  .center:has(#mapHint:not([hidden])) {
+    width: 96vw;
+    top: 56%;
+    h1 {
+      display: none;
+    }
+    #mapHint,
+    #impactHint {
+      max-width: 100%;
+      padding-inline: 4px;
+    }
+    #slots {
+      width: min(94vw, 140vh);
+      margin-top: 0;
+    }
+    .slot {
+      padding: 1vh 0;
+    }
+    .sprite canvas {
+      height: 12vh;
+    }
+    .join {
+      margin: 3vh 0;
+    }
+    #start {
+      padding: 0.6em 1.2em;
+    }
+    #mode,
+    #district {
+      font-size: 10px;
+      padding: 4px;
+      gap: 3px;
+    }
   }
 }

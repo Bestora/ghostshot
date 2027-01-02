@@ -12,6 +12,7 @@ import space from './space.js'
 import bath from './bath.js'
 import bakery from './bakery.js'
 import arcade from './arcade.js'
+import reef from './reef.js'
 
 // Keep the lobby order stable. Existing sessions with activeArena 0 or 1 still
 // use their original district for collision and replay until the next round.
@@ -30,5 +31,7 @@ export const plans = {
   bath,
   bakery,
   arcade,
+  reef,
 }
 export const layouts = [null, null, ...Object.values(plans)]
+export const underwater = (arena) => !!layouts[arena]?.swim

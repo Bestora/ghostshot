@@ -189,4 +189,14 @@ export const lanes = [
       [3, -11, 0, 1],
     ],
   },
+  // Versunkenes Riff: these are water currents along the sea floor.
+  {
+    jumps: [],
+    boosts: [
+      [9, -15, -1, 0],
+      [-9, -5, 0, 1],
+      [9, 5, 0, -1],
+      [-4, -23, 1, 0],
+    ],
+  },
 ]

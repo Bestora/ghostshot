@@ -6,6 +6,9 @@ import { tr, word } from './language.js'
 import { hordeModels } from './horde.js'
 import { offer } from './rogue.js'
 import { district } from './themes/index.js'
+import { underwater } from './layouts/index.js'
+import { reefScene } from './reef.js'
+import { swimKeys } from './swim.js'
 import { customizeWeapon, themeName } from './themeWeapons.js'
 import { showCue } from './scenarios.js'
 import { eventModels } from './events.js'
@@ -52,11 +55,18 @@ export function init(s) {
     parent.add(m)
     return m
   }
-  scene.add(new T.HemisphereLight(0xffeeff, 0xa69bfc, 1.7))
-  const sun = new T.DirectionalLight('#ffeddb', 2)
+  const water = underwater(s.activeArena)
+  scene.add(new T.HemisphereLight(water ? 0xc8fff4 : 0xffeeff, water ? 0x2d5f8f : 0xa69bfc, 1.7))
+  const sun = new T.DirectionalLight(water ? '#e4ffe9' : '#ffeddb', 2)
   sun.position.set(6, 10, 3)
   scene.add(sun)
-  if (s.theme) district(T, scene, s.theme, s.activeArena)
+  let reef
+  if (water) {
+    scene.background = new T.Color('#0a4a6b')
+    // The scenery has its own water haze. This thin fog only tints ghosts and loot.
+    scene.fog = new T.FogExp2('#0d5679', 0.011)
+    reef = reefScene(T, scene, s.activeArena)
+  } else if (s.theme) district(T, scene, s.theme, s.activeArena)
   else city(T, scene, s.activeArena)
   const blast = new T.Mesh(
     new T.IcosahedronGeometry(1, 1),
@@ -92,12 +102,13 @@ export function init(s) {
     blast,
     crates: crateModels(T, scene),
     gadgets: gadgetModels(T, scene, actors, s.players),
-    props: propModels(T, scene),
-    decks: deckModels(T, scene, s.activeArena),
+    props: water ? () => {} : propModels(T, scene),
+    decks: deckModels(T, scene, s.activeArena, reef?.turtle),
     events: eventModels(T, scene),
     horde: s.horde ? hordeModels(T, scene) : null,
-    skyLife: s.theme ? () => {} : skyLife(T, scene, s.activeArena),
-    routes: routeLights(T, scene, s.activeArena),
+    skyLife: reef ? reef.update : s.theme ? () => {} : skyLife(T, scene, s.activeArena),
+    // The reef draws its own vents and currents.
+    routes: water ? () => {} : routeLights(T, scene, s.activeArena),
     flight: flightMeshes(T, scene),
     loot: pickupModels(T, scene, s.pickups),
   }
@@ -272,7 +283,7 @@ export function render(s) {
                   ? Math.ceil(p.hookReady - s.time) + 's'
                   : tr('HAKEN', 'HOOK')
       const item = gadgets.find((o) => o.id === p.item)
-      const label = '[' + hookKey + '] ' + status
+      const label = underwater(s.activeArena) ? swimKeys(p.source) : '[' + hookKey + '] ' + status
       const side = item ? (p.source === 'keys' ? '[G] ' : '[RS] ') + word(item.name).toUpperCase() : ''
       if (abilities.dataset.label !== label + side) {
         abilities.dataset.label = label + side
@@ -284,7 +295,7 @@ export function render(s) {
           abilities.append(row)
         }
       }
-      abilities.classList.toggle('cooling', !p.hook && p.hookReady > s.time)
+      abilities.classList.toggle('cooling', !underwater(s.activeArena) && !p.hook && p.hookReady > s.time)
     }
     const ammo = el.querySelector('.ammo')
     const magazine = !clip && !p.dead && !p.down && p.rounds > 0 && ammoTypes.find((a) => a.id === p.ammo)

@@ -1,4 +1,5 @@
 import { tr } from './language.js'
+import { underwater } from './layouts/index.js'
 
 // Durations are match seconds. The same cue is sampled by physics and by every viewport.
 export const scenarios = {
@@ -41,7 +42,8 @@ export function initParty(s) {
 function nextCue(s, base, first = false) {
   const d = s.director,
     ids = enabledEvents(s)
-  if (!ids.length) return null
+  // The underwater world is the scenario: nothing else takes over during the round.
+  if (!ids.length || underwater(s.activeArena)) return null
   let choices = ids.filter((id) => !d.played.includes(id))
   if (!choices.length) {
     d.played = []

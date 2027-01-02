@@ -14,6 +14,7 @@ import space from './space.js'
 import bath from './bath.js'
 import bakery from './bakery.js'
 import arcade from './arcade.js'
+import reef from './reef.js'
 import { walls, platforms, halfSize } from '../world.js'
 
 export const themes = {
@@ -31,6 +32,7 @@ export const themes = {
   bath,
   bakery,
   arcade,
+  reef,
 }
 export const maps = [
   { name: 'Neon City', key: '' },

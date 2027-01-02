@@ -107,11 +107,13 @@ export function stopRoundAudio(s) {
 function track(path) {
   return new Audio(window.offlineAudio?.[path] || path)
 }
+// The reef has no recordings of its own and keeps the standard mix and shot.
+export const audioTheme = (theme) => (theme === 'reef' ? '' : theme || '')
 export function sound(s, key) {
   // A held trigger and late audio callbacks must never restart the battle mix over the results.
   if (s.mode === 'end' && key !== 'win') return
   if (s.mode !== 'end') {
-    const theme = s.mode === 'lobby' ? '' : s.theme || ''
+    const theme = s.mode === 'lobby' ? '' : audioTheme(s.theme)
     if (!s.music || (s.song || '') !== theme) {
       s.music?.pause()
       s.pendingMusic = false
@@ -139,12 +141,13 @@ export function sound(s, key) {
   }
   if (s.muted || !key) return
   const clips = (s.clips ??= {})
-  const themed = key === 'shot' && s.theme
-  const pool = (clips[themed ? 'shot-' + s.theme : key] ??= [])
+  const own = audioTheme(s.theme)
+  const themed = key === 'shot' && own
+  const pool = (clips[themed ? 'shot-' + own : key] ??= [])
   let effect = pool.find((clip) => clip.paused || clip.ended)
   if (!effect) {
     if (pool.length >= 5) return
-    effect = track(themed ? 'themes/' + s.theme + '-shot.mp3' : 'sfx/' + key + '.mp3')
+    effect = track(themed ? 'themes/' + own + '-shot.mp3' : 'sfx/' + key + '.mp3')
     pool.push(effect)
   }
   effect.loop = false

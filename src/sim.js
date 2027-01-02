@@ -1,6 +1,7 @@
 import { startCrates, tickCrates, trade } from './crates.js'
 import { tickGadgets, useGadget } from './secondary.js'
-import { layouts } from './layouts/index.js'
+import { layouts, underwater } from './layouts/index.js'
+import { swim, swimBot } from './swim.js'
 import { installMovers, moveDecks } from './movers.js'
 import { startDirector, tickDirector } from './scenarios.js'
 import { schedule, hazard } from './events.js'
@@ -8,7 +9,7 @@ import { initProps, stepProps } from './props.js'
 import { startRogue, pick, eliminate } from './rogue.js'
 import { startHorde, stepHorde } from './horde.js'
 import { maps } from './themes/index.js'
-import { mobility, resetMovement } from './mobility.js'
+import { centre, mobility, resetMovement } from './mobility.js'
 import { usePlate } from './routes.js'
 import { shoot, fly } from './flight.js'
 import { stock, collect } from './pickups.js'
@@ -70,6 +71,11 @@ export function spawn(i, arena) {
   resetMovement(player)
   return player
 }
+// Underwater starts look at the pearl under the arch.
+function faceLandmark(p) {
+  p.yaw = Math.atan2(-p.x, p.z)
+  p.pitch = Math.atan2(5.2, Math.max(6, Math.hypot(p.x, p.z)))
+}
 export function start(s) {
   s.impact ??= true
   s.visibility ??= 0
@@ -89,7 +95,8 @@ export function start(s) {
   for (const p of s.players) {
     moveToStreet(p)
     p.mods = []
-    if (layouts[s.activeArena]) p.yaw = streetYaw(p.x, p.z)
+    if (underwater(s.activeArena)) faceLandmark(p)
+    else if (layouts[s.activeArena]) p.yaw = streetYaw(p.x, p.z)
   }
   s.decoys = []
   s.shocks = []
@@ -135,7 +142,7 @@ export function visibleTo(s, viewer, other) {
   if (s.horde || s.visibility === 2 || s.time < other.revealedUntil || scanActive(s, viewer)) return true
   return !s.visibility && (s.time - other.lastFire < 0.31 || other.pulse > 5.6)
 }
-export function respawn(p, players) {
+export function respawn(p, players, water = false) {
   const foes = players.filter((o) => o !== p && o.dead <= 0)
   let best = -Infinity,
     spot
@@ -145,7 +152,13 @@ export function respawn(p, players) {
     for (const o of foes) {
       const d = Math.hypot(o.x - x, o.z - z)
       nearest = Math.min(nearest, d)
-      if (d < 0.1 || cast({ x, z }, (o.x - x) / d, (o.z - z) / d, d) >= d) exposed++
+      if (
+        d < 0.1 ||
+        (water
+          ? cast({ x, z }, o.x - x, o.z - z, 1, centre(o) - 1.42) >= 0.999
+          : cast({ x, z }, (o.x - x) / d, (o.z - z) / d, d) >= d)
+      )
+        exposed++
     }
     const safety =
       Math.min(23, nearest) -
@@ -169,8 +182,10 @@ export function respawn(p, players) {
     turbo: 0,
     rapid: 0,
   })
+  if (water) faceLandmark(p)
 }
 function bot(s, p, dt) {
+  if (underwater(s.activeArena)) return swimBot(s, p, dt)
   const others = (s.horde?.enemies || s.players).filter((o) => o !== p && !o.dead)
   if (!s.horde) others.push(...(s.decoys || []).filter((o) => o.id !== p.id))
   const dist = (o) => Math.hypot(o.x - p.x, o.z - p.z)
@@ -212,11 +227,12 @@ export function step(s, dt, controls, sound) {
   fly(s, dt, score, sound)
   if (s.horde) stepHorde(s, dt, sound)
   if (s.mode === 'end') return
+  const water = underwater(s.activeArena)
   for (const p of s.players) {
     if (p.down || p.out) continue
     if (p.dead > 0) {
       p.dead -= dt
-      if (p.dead <= 0) respawn(p, s.players)
+      if (p.dead <= 0) respawn(p, s.players, water)
       continue
     }
     bladePulse(s, p)
@@ -233,11 +249,16 @@ export function step(s, dt, controls, sound) {
     hazard(p, events, s.time)
     p.zoom = a.zoom && arsenal[p.weapon].scope
     p.yaw += (a.turn || 0) * dt * 3.1 * s.sensitivity * (p.zoom ? 0.4 : 1)
-    p.pitch = Math.max(-0.85, Math.min(0.85, p.pitch + (a.look || 0) * dt * 2 * s.sensitivity))
+    const tilt = water ? 1.25 : 0.85
+    p.pitch = Math.max(-tilt, Math.min(tilt, p.pitch + (a.look || 0) * dt * 2 * s.sensitivity))
     const dx = Math.sin(p.yaw),
       dz = -Math.cos(p.yaw)
-    mobility(p, a, s.time, dt, sound)
-    parkour(p, a, dt, s.time, sound, events)
+    // Underwater there is no grapple, slide or wall run.
+    if (water) swim(p, a, s.time, dt, sound)
+    else {
+      mobility(p, a, s.time, dt, sound)
+      parkour(p, a, dt, s.time, sound, events)
+    }
     collect(s, p, sound)
     useGadget(s, p, a, sound)
     p.cool = Math.max(0, p.cool - dt)
@@ -275,10 +296,20 @@ export function step(s, dt, controls, sound) {
         const x = o.x - p.x,
           z = o.z - p.z,
           d = Math.hypot(x, z)
-        if (Math.hypot(d, o.y - p.y) > reach || x * dx + z * dz < 0.32 * d) continue
-        if (d > 0 && cast(p, x / d, z / d, d, (o.y - p.y) / d) < d - 0.03) continue
+        const height = o.y - p.y
+        const range = Math.hypot(d, height)
+        if (range > reach) continue
+        if (water) {
+          // A target can be directly above or below the diver. Use the full
+          // look vector and a 3D sight line, including cover under a shell.
+          const facing = (x * dx + z * dz) * Math.cos(p.pitch) + height * Math.sin(p.pitch)
+          if (facing < 0.32 * range || cast(p, x, z, 1, height, centre(p)) < 0.999) continue
+        } else {
+          if (x * dx + z * dz < 0.32 * d) continue
+          if (d > 0 && cast(p, x / d, z / d, d, height / d) < d - 0.03) continue
+        }
         victim = o
-        reach = d
+        reach = water ? range : d
       }
       if (victim) {
         score(s, p, victim)

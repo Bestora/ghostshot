@@ -6,7 +6,7 @@ export const centre = (p) => p.y + 1 - 0.44 * (p.crouch || 0)
 export function resetMovement(p) {
   p.hook = null
   p.slideUntil = p.slideReady = p.hookReady = p.crouch = p.missUntil = 0
-  p.carryX = p.carryZ = 0
+  p.carryX = p.carryZ = p.swimX = p.swimZ = 0
   p.hookHeld = p.slideHeld = false
   p.pad = null
   p.launchedUntil = p.boostedUntil = 0

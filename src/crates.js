@@ -2,6 +2,7 @@ import { arsenal } from './arsenal.js'
 import { tr, word } from './language.js'
 import { lanes } from './lanes.js'
 import { plates } from './routes.js'
+import { underwater } from './layouts/index.js'
 import { cast, free, refuges, solids } from './world.js'
 import { themeName } from './themeWeapons.js'
 
@@ -28,7 +29,10 @@ export function rollCrate(s, rng = Math.random) {
     .filter((i) => !arsenal[i].melee && !s.crates.some((c) => c.weapon === i))
   const weapon = s.gunGame ? null : pick(pool, rng)
   // Gun Game rolls must also work on the melee stage.
-  const allowed = Object.keys(perks).filter((k) => !s.gunGame || !['jet', 'bank'].includes(k))
+  const allowed = Object.keys(perks).filter(
+    // There is no grapple underwater, so its perk would do nothing.
+    (k) => (!s.gunGame || !['jet', 'bank'].includes(k)) && !(k === 'coil' && underwater(s.activeArena)),
+  )
   const draw = rng()
   const mods = Array.from({ length: draw < 0.12 ? 3 : draw < 0.44 ? 2 : 1 }, () => pick(allowed, rng))
   return { weapon, mods }

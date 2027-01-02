@@ -4,6 +4,7 @@ import { kick } from '../src/impact.js'
 import { moveDecks } from '../src/movers.js'
 import { hazard, schedule } from '../src/events.js'
 import { eliminate, pick } from '../src/rogue.js'
+import { audioTheme } from '../src/audio.js'
 import { maps } from '../src/themes/index.js'
 import { themeName } from '../src/themeWeapons.js'
 import { arsenal } from '../src/arsenal.js'
@@ -42,7 +43,7 @@ test('weapon kick starts with firing, settles during sustained fire and does not
 
 test('all themes keep the arena size, named weapons, music, shots and working moving decks', () => {
   expect(halfSize).toBe(26)
-  expect(maps).toHaveLength(16)
+  expect(maps).toHaveLength(17)
   for (const [arena, map] of maps.entries()) {
     const s = game({ arena })
     expect(s.activeArena).toBe(arena)
@@ -57,9 +58,13 @@ test('all themes keep the arena size, named weapons, music, shots and working mo
     expect(p.z).toBeGreaterThan(before)
     expect(p.z).toBeCloseTo(deck[1])
     if (!map.key) continue
-    for (const suffix of ['.mp3', '-shot.mp3'])
-      expect(statSync('public/themes/' + map.key + suffix).size).toBeGreaterThan(0)
     for (const id of arsenal.keys()) expect(themeName(map.key, id)).toBeTruthy()
+    const theme = audioTheme(map.key)
+    expect(theme).toBe(map.key === 'reef' ? '' : map.key)
+    const tracks = theme
+      ? ['themes/' + theme + '.mp3', 'themes/' + theme + '-shot.mp3']
+      : ['ghostshot.mp3', 'sfx/shot.mp3']
+    for (const track of tracks) expect(statSync('public/' + track).size).toBeGreaterThan(0)
   }
 })
 

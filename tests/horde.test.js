@@ -155,6 +155,7 @@ test('all sixteen costumes, revival beacons and the boss share one bounded draw 
     'bath',
     'bakery',
     'arcade',
+    'reef',
   ]) {
     s.theme = name === 'docks' ? '' : name
     s.activeArena = name === 'docks' ? 1 : 0
@@ -166,7 +167,7 @@ test('all sixteen costumes, revival beacons and the boss share one bounded draw 
     expect(mesh.instanceMatrix.array.every(Number.isFinite)).toBe(true)
     colors.add(mesh.instanceColor.array.slice(0, mesh.count * 3).join())
   }
-  expect(colors.size).toBe(16)
+  expect(colors.size).toBe(17)
   draw({ horde: null })
   expect(scene.children[0].visible).toBe(false)
 })

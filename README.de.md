@@ -71,7 +71,7 @@ Bei Verbindungsverlust pausiert das Spiel. Ein Ersatzcontroller kann mit **A** d
 
 ## Karten
 
-Alle 16 Karten haben einen eigenen Grundriss auf 52 × 52 Spieleinheiten. Jede bietet mindestens zwei Tunnel und 18 Power-ups. Bei „Unsichtbar“ erscheinen zusätzlich drei violette Augen. Für die Boni auf Brücken und Tunneldächern müsst ihr hinaufklettern.
+Alle 17 Karten haben einen eigenen Grundriss auf 52 × 52 Spieleinheiten. Jede bietet mindestens zwei Tunnel und 18 Power-ups. Bei „Unsichtbar“ erscheinen zusätzlich drei violette Augen. Für die Boni auf Brücken und Tunneldächern müsst ihr hinaufklettern.
 
 Lauft über einen goldenen Ring, um automatisch abzuheben. Nach der Landung könnt ihr mit **A** erneut starten. Die grünen Pfeile der vier Boosterplatten pro Karte zeigen die Schubrichtung. Drückt beim Laufen **B**, um unter Schüssen durchzurutschen. Mit **A** nehmt ihr den Schwung in den Sprung mit.
 
@@ -97,6 +97,9 @@ Auch Karten mit Portalen haben drei Sprungplatten. Mit **X** auf einem Portal re
 | Schaumbad | Am Wannenrand entlang oder über die Seifenstücke hoch zur Duschstange | Portal |
 | Keksfabrik | Durch drei Öfen oder über die Waffeltreppe hoch zum Zuckerguss | Katapult |
 | Automatensalon | Über fünf Klaviertasten zum Greifarm über der Flipperbahn | Katapult |
+| Versunkenes Riff | Durch die Grotten schwimmen oder über den Steinbogen mit der leuchtenden Perle hinweg | Blasenquelle |
+
+**Versunkenes Riff** ist Karte 17. Von Neon City kommt ihr mit LB direkt dorthin. Ihr schwimmt in Blickrichtung und gleitet nach dem Loslassen noch ein Stück weiter. Haltet die Leertaste oder A zum Aufsteigen und C oder B zum Abtauchen. Strömungen und Blasenquellen helfen euch beim Manövrieren. Das Unterwasser-Szenario gilt für die ganze Runde und ersetzt die Zufallsereignisse. Beim Kartenwechsel gelten wieder die normalen Bewegungsregeln.
 
 Vier bewegliche Plattformen tragen euch über die Straßen. Bälle, Tische, Stühle und Sonnenschirme reagieren auf Schüsse und Stöße.
 

@@ -79,6 +79,8 @@ export const walls = [],
   refuges = [],
   tunnels = []
 export const districts = ['Neon City', 'Cyberdocks']
+// Bumped whenever the collision world is rebuilt, so cached navigation can follow.
+export let revision = 0
 const overlaps = (x, z, b, r = 0.34) =>
   Math.abs(x - b[0]) < b[2] / 2 + r && Math.abs(z - b[1]) < b[3] / 2 + r
 export const fit = (x, z, y) =>
@@ -86,6 +88,7 @@ export const fit = (x, z, y) =>
   !solids.some((b) => overlaps(x, z, b) && y < b[4] - 0.001 && y + 1.68 > (b[5] || 0) + 0.001)
 export const free = (x, z) => fit(x, z, 0)
 export function configure(id) {
+  revision++
   const plan = layouts[id]
   walls.length = platforms.length = solids.length = refuges.length = tunnels.length = 0
   if (plan) walls.push(...boundary, ...plan.buildings)

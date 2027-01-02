@@ -1,6 +1,6 @@
 import { lanes } from './lanes.js'
 import { streetYaw } from './world.js'
-import { layouts } from './layouts/index.js'
+import { layouts, underwater } from './layouts/index.js'
 // Floor plates occupy existing open streets. Neighbouring indices form a two-way pair.
 const springs = [
   [-16, 1],
@@ -25,7 +25,10 @@ const near = (p, points, radius) =>
 
 export function plateHint(s, p) {
   if (!p.grounded || p.y > 0.1) return ''
-  if (p.pad?.startsWith('jump')) return p.source === 'keys' ? 'LEER · KATAPULT' : 'A · KATAPULT'
+  if (p.pad?.startsWith('jump')) {
+    const lift = underwater(s.activeArena) ? 'LUFTBLASEN' : 'KATAPULT'
+    return (p.source === 'keys' ? 'LEER · ' : 'A · ') + lift
+  }
   if (!usesPortals(s.activeArena) || near(p, plates(s.activeArena), 1.4) < 0) return ''
   if (p.warpUntil > s.time) return 'PORTAL · ' + Math.ceil(p.warpUntil - s.time) + 's'
   return 'X · PORTAL'

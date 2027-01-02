@@ -1,6 +1,7 @@
 import { tr } from './language.js'
 // Display names follow the arsenal's stable weapon IDs, independent of stage order.
 const names = {
+  reef: 'Blasenpistole|Korallenschrot|Brandung|Tiefenblick|Torpedo|Seeigelklinge|Harpunenbogen|Seestern|Ankerbombe|Quallenschwarm|Perlmutt|Sägerochen|Doppelströmung|Flipperkrebs|Leuchtfisch|Kugelfisch|Popmuschel|Hüpffrosch|Algeneis|Saugkrake',
   bath: 'Seifenblitz|Sprühkopf|Brause|Zahnbürste|Badekugel|Bürste|Zahnseide|Seifenrad|Badesalz|Blubber|Regenbogen|Rasierer|Strudel|Gummiball|Shampoo|Badekarpfen|Schaumparty|Teichfrosch|Minzeis|Pömpel',
   bakery:
     'Zimtstern|Streusel|Zuckerguss|Zuckerstange|Keksknall|Tortenheber|Brezelbogen|Donut|Muffin|Rosinen|Kandis|Keksrad|Zuckertwist|Flummi|Ofenglut|Hefekloß|Karamellpop|Hüpfer|Eisbecher|Klebeteig',
@@ -25,6 +26,7 @@ const names = {
     'Zauberfunke|Feenstaub|Hexenfeuer|Seelenblick|Drachenodem|Runenschwert|Elfenbogen|Mondscheibe|Zaubertrank|Irrlichter|Seelenstein|Runenrad|Doppelzauber|Koboldball|Meteor',
 }
 const english = {
+  reef: 'Bubble Gun|Coral Scatter|Surf|Deep Sight|Torpedo|Urchin Blade|Harpoon Bow|Starfish|Anchor Bomb|Jelly Swarm|Mother of Pearl|Sawfish|Twin Current|Pinball Crab|Anglerfish|Pufferfish|Popping Clam|Leapfrog|Algae Ice|Suction Squid',
   bath: 'Soap Bolt|Sprayer|Shower|Toothbrush|Bath Bomb|Brush|Floss|Soap Wheel|Bath Salt|Bubbles|Rainbow|Razor|Whirlpool|Rubber Ball|Shampoo|Bath Carp|Foam Party|Pond Frog|Mint Swirl|Plunger',
   bakery:
     'Cinnamon|Sprinkles|Icing|Candy Cane|Cookie Boom|Cake Knife|Pretzel Bow|Donut|Muffin|Raisins|Rock Candy|Cookie Wheel|Sugar Twist|Bouncer|Oven Heat|Dumpling|Caramel Pop|Hopper|Sundae|Sticky Dough',
@@ -63,6 +65,7 @@ export function themeName(theme, id) {
 
 // Frame, main finish, edge metal, highlight and illuminated inlay.
 const finish = {
+  reef: ['#062033', '#0f7c8c', '#c9f7ee', '#ff7f6e', '#8fffe0'],
   bath: ['#10253d', '#27b8cb', '#cefdff', '#ff9934', '#ffee57'],
   bakery: ['#432026', '#cb7837', '#fff2c7', '#fb5580', '#6dfff2'],
   arcade: ['#1a0948', '#623be2', '#36f3ef', '#ff43b2', '#fff247'],
@@ -146,7 +149,20 @@ export function customizeWeapon(T, gun, id, theme, playerColor) {
   // Each ornament is backed by a matching bracket and player-color fastener.
   detail(24, -9, -18, 72, 28, 40, ink)
   detail(0, -29, -3, 54, 9, 38, playerColor)
-  if (theme === 'bath') {
+  if (theme === 'reef') {
+    // A starfish holding a pearl, with two coral sprigs.
+    detail(0, 0, 0, 58, 50, 27, body)
+    for (let i = 0; i < 5; i++) {
+      const a = (i * Math.PI * 2) / 5
+      detail(Math.sin(a) * 25, Math.cos(a) * 25, 15, 15, 40, 9, gold, -a)
+    }
+    detail(0, 0, 23, 24, 24, 13, white)
+    detail(0, 0, 24, 24, 24, 12, edge, 0.785)
+    for (const k of [-1, 1]) {
+      detail(k * 35, 24, 0, 8, 46, 10, gold, -k * 0.4)
+      detail(k * 47, 38, 0, 7, 24, 9, light, -k * 0.9)
+    }
+  } else if (theme === 'bath') {
     // Tiny duck with its own pair of swimming goggles.
     detail(0, -5, 0, 66, 34, 32, light)
     detail(-6, 23, 0, 49, 43, 38, light)

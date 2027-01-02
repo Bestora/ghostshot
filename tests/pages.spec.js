@@ -54,6 +54,17 @@ test('Pages serves the lobby, audio and live updates entirely under the project 
       expect.stringMatching(/^\/ghostshot\/assets\/.+\.woff2$/),
     ]),
   )
+  // The new scenario must also run from the project prefix after a live update.
+  await page.keyboard.press('p')
+  await page.click('#home')
+  for (let i = 2; i < 16; i++) await page.click('#district')
+  await expect(page.locator('#district')).toContainText('Versunkenes Riff')
+  await page.click('#start')
+  await expect(page.locator('.view').first()).toContainText('[LEER] AUF')
+  await page.keyboard.down('f')
+  await expect.poll(() => paths.has('/ghostshot/sfx/shot.mp3')).toBe(true)
+  await page.keyboard.up('f')
+  expect([...paths].filter((path) => path.includes('/themes/reef'))).toEqual([])
   expect([...paths].filter((path) => !path.startsWith('/ghostshot/'))).toEqual([])
   expect(errors).toEqual([])
 })

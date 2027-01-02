@@ -21,6 +21,8 @@ import { configure } from './world.js'
 import { start, step, moveToStreet, free } from './sim.js'
 import { init, render } from './render.js'
 import { skyline } from './sky.js'
+import { underwater } from './layouts/index.js'
+import { swimHint } from './swim.js'
 import { icon } from './icons.js'
 import {
   direction,
@@ -81,6 +83,10 @@ function lobby(s) {
     '/' +
     maps.length +
     '</span>'
+  if (!$('mapHint'))
+    document.querySelector('.join').insertAdjacentHTML('afterend', '<div id="mapHint"></div>')
+  $('mapHint').textContent = swimHint()
+  $('mapHint').hidden = !underwater(s.arena || 0)
   if (!$('impactHint'))
     document.querySelector('.join').insertAdjacentHTML('afterend', '<div id="impactHint"></div>')
   $('impactHint').textContent = warning() + tr(' · Pause → RB zum Abschalten', ' · Pause → RB to disable')
@@ -246,14 +252,15 @@ function options(s) {
   )
 }
 function scenarios(s) {
+  const fixed = underwater(s.mode === 'lobby' ? s.arena : s.activeArena)
   const keys = [
     ...(s.mode === 'lobby' ? ['shuffle'] : []),
     'specialAmmo',
     'gadgets',
     'cratesOn',
-    'eventList',
+    ...(fixed ? [] : ['eventList']),
   ]
-  if (s.eventsOpen) {
+  if (!fixed && s.eventsOpen) {
     keys.push('allEvents')
     const ids = enabledEvents(s)
     if (ids.length) keys.push('pace', 'requested')
@@ -320,6 +327,16 @@ function pause(s) {
         '</p>'
       : '') +
       hint +
+      (underwater(s.activeArena)
+        ? '<p>' +
+          swimHint() +
+          '</p><p>' +
+          tr(
+            'Das Riff bleibt die ganze Runde gleich. Zufällige Szenarien sind hier aus.',
+            'The reef stays the same all round. Random scenarios are off here.',
+          ) +
+          '</p>'
+        : '') +
       options(s) +
       scenarios(s) +
       mixer(s) +
@@ -361,6 +378,9 @@ function showSettings(s) {
       '<input id="sensitivity" type="range" min=".2" max="2" step=".01" value="' +
       s.sensitivity +
       '"></label>' +
+      (underwater(s.arena)
+        ? '<p>' + tr('Festes Szenario · Unterwasser', 'Fixed scenario · Underwater') + '</p>'
+        : '') +
       scenarios(s),
   )
 }
@@ -588,8 +608,10 @@ function panelPad(s, id, joined, press, move) {
     if (press(2)) return action(s, 'visibility')
     if (press(3)) return action(s, 'speed')
     if (press(5)) return action(s, 'impact')
-    if (press(6)) return action(s, 'aliens')
-    if (press(7)) return action(s, 'dinosaurs')
+    if ($('eventList')) {
+      if (press(6)) return action(s, 'aliens')
+      if (press(7)) return action(s, 'dinosaurs')
+    }
   }
   if (press(0)) {
     const el = document.activeElement

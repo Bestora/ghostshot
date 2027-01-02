@@ -7,6 +7,8 @@ import { initProps } from './props.js'
 import { init, render } from './render.js'
 import { ghost, palette, lookNames } from './art.js'
 import { maps } from './themes/index.js'
+import { underwater } from './layouts/index.js'
+import { swimHint } from './swim.js'
 import { connect, disconnect, saveLocal, receiveWorld, guestSend, transmitPad } from './network.js'
 import { invitation } from './transport.js'
 const $ = (id) => document.getElementById(id)
@@ -230,6 +232,7 @@ function guestLobby(s, n, ui) {
       ' · ' +
       path +
       '</strong>' +
+      (underwater(s.arena) ? '<p>' + swimHint() + '</p>' : '') +
       '<div id="guests">' +
       cards +
       '</div><p>' +
