@@ -327,7 +327,7 @@ export function hordeModels(T, scene) {
       return
     }
     if (!mesh) {
-      mesh = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), 1024)
+      mesh = new T.InstancedMesh((scene.userData.reef ? new T.IcosahedronGeometry(0.55, 1) : new T.BoxGeometry()), new T.MeshBasicMaterial(), 1024)
       mesh.frustumCulled = false
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
       scene.add(mesh)
@@ -417,6 +417,11 @@ export function hordeModels(T, scene) {
         for (const k of [-1, 0, 1])
           put(k * 0.24, 2.1 - Math.abs(k) * 0.05, 0.03, 0.11, 0.4 - Math.abs(k) * 0.1, 0.13, light)
         put(0, 1.61, 0.52, 0.72, 0.09, 0.05, coat)
+        put(0.46, 1.45, 0, 0.12, 0.34, 0.24, '#874b4b')
+        put(-0.46, 1.45, 0, 0.12, 0.34, 0.24, '#874b4b')
+        put(0, 1.05, -0.3, 0.1, 0.56, 0.34, '#315f5b')
+        put(0, 1.9, -0.24, 0.09, 0.4, 0.36, '#315f5b')
+        put(0, 0.9, 0.2, 0.4, 0.46, 0.14, '#93a28d')
       } else if (key === 'bath') {
         put(0, 1.98, 0, 0.85, 0.25, 0.7, light)
         put(0, 2.1, 0, 0.62, 0.18, 0.52, light)

@@ -180,7 +180,7 @@ export function collect(s, p, sound) {
 }
 export function pickupModels(T, scene, items) {
   // Pack the extruded pixel symbols into one instanced mesh per pickup.
-  const geometry = new T.BoxGeometry()
+  const geometry = (scene.userData.reef ? new T.IcosahedronGeometry(0.55, 1) : new T.BoxGeometry())
   const transform = new T.Matrix4()
   return items.map(({ kind, x, y, z }) => {
     const { color, symbol, rounds, secondary } = bonuses[kind]

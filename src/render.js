@@ -65,6 +65,7 @@ export function init(s) {
     scene.background = new T.Color('#0a4a6b')
     // The scenery has its own water haze. This thin fog only tints ghosts and loot.
     scene.fog = new T.FogExp2('#0d5679', 0.011)
+    scene.userData.reef = true
     reef = reefScene(T, scene, s.activeArena)
   } else if (s.theme) district(T, scene, s.theme, s.activeArena)
   else city(T, scene, s.activeArena)
@@ -249,6 +250,20 @@ export function render(s) {
       perspective(s, s, i, x, y, width, height, false)
     }
     const el = views[i]
+    if (s.theme === 'reef' && !el.dataset.reef) {
+      el.dataset.reef = '1'
+      el.querySelector('strong').style.borderRadius = '10px'
+      el.querySelector('strong').style.boxShadow = '0px 2px 8px rgba(0, 0, 0, 0.35)'
+      el.querySelector('.traits').style.borderRadius = '8px'
+      el.querySelector('.abilities').style.borderRadius = '10px'
+      el.querySelector('.abilities').style.backgroundColor = 'rgba(6, 22, 30, 0.74)'
+      el.querySelector('.ammo').style.borderRadius = '10px'
+      el.querySelector('.ammo').style.backgroundColor = 'rgba(6, 22, 30, 0.74)'
+      el.querySelector('.trade').style.borderRadius = '10px'
+      el.querySelector('.trade').style.backgroundColor = 'rgba(6, 22, 30, 0.82)'
+      el.querySelector('small').style.textShadow = '0px 0px 3px #06161e, 0px 2px 5px #06161e'
+      el.querySelector('.notice').style.textShadow = '0px 0px 3px #06161e, 0px 2px 5px #06161e'
+    }
     Object.assign(el.style, { left: x + 'px', top: y + 'px', width: width + 'px', height: height + 'px' })
 
     const scan = el.querySelector('.scan')

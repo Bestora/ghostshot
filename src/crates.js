@@ -131,7 +131,7 @@ export function crateHint(el, s, p, clip) {
 
 export function crateModels(T, scene) {
   // Four lacquered cases, brass locks and hovering rarity diamonds, in one draw.
-  const mesh = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial(), 112)
+  const mesh = new T.InstancedMesh((scene.userData.reef ? new T.IcosahedronGeometry(0.55, 1) : new T.BoxGeometry()), new T.MeshBasicMaterial(), 112)
   const transform = new T.Object3D(),
     tint = new T.Color()
   mesh.count = 0

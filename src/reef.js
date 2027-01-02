@@ -1039,8 +1039,67 @@ export function reefScene(T, scene, arena) {
     return new T.Mesh(turtleShape, stone)
   }
 
+  // Give the rounded reef props the same water light as their surroundings.
+  const lightProps = (shader) => {
+    shader.uniforms.uTime = time
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 vReefNormal;
+varying vec3 vReefWorld;`,
+      )
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+vec3 reefN = normal;
+#ifdef USE_INSTANCING
+mat3 reefI = mat3(instanceMatrix);
+reefN /= vec3(dot(reefI[0], reefI[0]), dot(reefI[1], reefI[1]), dot(reefI[2], reefI[2]));
+reefN = reefI * reefN;
+#endif
+vReefNormal = mat3(modelMatrix) * reefN;
+vec4 reefP = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+reefP = instanceMatrix * reefP;
+#endif
+vReefWorld = (modelMatrix * reefP).xyz;`,
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+${common}
+varying vec3 vReefNormal;
+varying vec3 vReefWorld;`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `vec3 reefDir = normalize(vReefNormal);
+float reefSun = max(dot(reefDir, normalize(vec3(0.31, 0.90, 0.31))), 0.0);
+vec3 reefLight = mix(vec3(0.30, 0.40, 0.50), vec3(0.78, 0.90, 0.90), reefDir.y * 0.5 + 0.5) + vec3(0.35, 0.34, 0.26) * reefSun;
+outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight, vec3(0.299, 0.587, 0.114))), 0.18) * reefLight;
+outgoingLight *= 1.0 + 0.45 * caustic(vReefWorld, uTime) * smoothstep(-0.15, 0.85, reefDir.y);
+outgoingLight *= 1.12 * exp(-vec3(0.030, 0.008, 0.003) * max(0.0, 13.0 - vReefWorld.y));
+#include <opaque_fragment>`,
+      )
+  }
   const update = (t) => {
     time.value = t
+    for (const o of scene.children || []) {
+      if (!o.isInstancedMesh || o.geometry.parameters?.radius !== 0.55 || o.material.userData.reefLit) continue
+      for (const part of [o, ...o.children]) {
+        const old = part.geometry
+        if (part !== o && old.type === 'BoxGeometry') {
+          const { width, depth } = old.parameters
+          part.geometry = new T.CylinderGeometry(width * 0.53, width * 0.53, depth, 40).rotateX(Math.PI / 2)
+          old.dispose()
+        }
+        part.material.userData.reefLit = true
+        part.material.onBeforeCompile = lightProps
+        part.material.needsUpdate = true
+      }
+    }
   }
   return { update, turtle }
 }
