@@ -49,14 +49,23 @@ float valueNoise(vec2 p) {
 }
 // Bright web where two drifting noise fields cross.
 float web(vec2 p, float t) {
+  p += 0.32 * vec2(sin(p.y * 1.7 + t * 0.6), cos(p.x * 1.5 - t * 0.5));
   float a = valueNoise(p + vec2(t * 0.23, t * 0.11));
   float b = valueNoise(p * 1.31 - vec2(t * 0.17, -t * 0.21) + 7.3);
   return pow(1.0 - abs(a - b), 11.0);
+}
+// Light net projected along the sun: crisp near the surface, soft on the floor.
+float caustic(vec3 world, float t) {
+  float below = max(0.0, 13.0 - world.y);
+  float depth = min(1.0, below / 13.0);
+  float w = web((world.xz + SUN.xz / SUN.y * below) * 0.6, t);
+  return pow(w, mix(1.5, 0.85, depth)) * mix(1.5, 0.8, depth);
 }
 vec3 waterColor(vec3 dir) {
   float up = clamp(dir.y, -1.0, 1.0);
   vec3 c = mix(vec3(0.015, 0.13, 0.23), vec3(0.035, 0.34, 0.49), smoothstep(-0.35, 0.12, up));
   c = mix(c, vec3(0.27, 0.72, 0.80), smoothstep(0.08, 0.92, up));
+  c *= mix(0.88, 1.12, clamp(cameraPosition.y / 13.0, 0.0, 1.0));
   return c + vec3(0.45, 0.48, 0.34) * pow(max(dot(dir, SUN), 0.0), 10.0) * 0.55;
 }
 // Red light fades first, then everything dissolves into the blue.
@@ -64,7 +73,8 @@ vec3 deepen(vec3 col, vec3 world) {
   vec3 v = world - cameraPosition;
   float d = length(v);
   col *= exp(-vec3(0.012, 0.004, 0.002) * d);
-  return mix(col, waterColor(v / max(d, 0.001)), 1.0 - exp(-d * d * 0.00056));
+  col *= 1.12 * exp(-vec3(0.030, 0.008, 0.003) * max(0.0, 13.0 - world.y));
+  return mix(col, waterColor(v / max(d, 0.001)), 1.0 - exp(-d * d * mix(0.00068, 0.00046, clamp(world.y / 13.0, 0.0, 1.0))));
 }
 `
 
@@ -125,7 +135,9 @@ void main() {
   base *= 1.0 + 0.08 * strata - 0.09 * smoothstep(0.65, 0.85, pits);
   vec3 col = base * (ambient + vec3(0.88, 0.90, 0.70) * sun * 0.75) * floorShade;
   float facing = smoothstep(-0.15, 0.85, n.y);
-  col += vec3(0.48, 0.92, 0.78) * web(vWorld.xz * 0.62 + vWorld.y * vec2(0.31, 0.22), uTime) * facing * 0.42;
+  col += vec3(0.48, 0.92, 0.78) * caustic(vWorld, uTime) * facing * 0.42;
+  float rim = pow(max(0.0, 1.0 - abs(dot(n, normalize(cameraPosition - vWorld)))), 3.0);
+  col += (vColor * 0.35 + vec3(0.03, 0.12, 0.13)) * rim * 0.55;
   float pulse = 0.82 + 0.3 * sin(uTime * 1.9 + vWorld.x * 1.7 + vWorld.z * 1.3);
   col = mix(col, vColor * 1.35 * pulse, clamp(vGlow, 0.0, 1.0));
   gl_FragColor = vec4(deepen(col, vWorld), 1.0);
@@ -135,7 +147,7 @@ void main() {
 const sandFragment = /* glsl */ `
 uniform sampler2D uShade;
 varying vec3 vWorld;
-void main() {
+void sandColor() {
   vec2 p = vWorld.xz;
   float warp = valueNoise(p * 0.23) * 5.0;
   float ripple = sin(p.x * 3.1 + p.y * 1.2 + warp * 1.7);
@@ -146,7 +158,7 @@ void main() {
   // Contact shadows and sun occlusion baked from the actual collision hulls.
   float shade = texture2D(uShade, p / 60.0 + 0.5).r;
   vec3 col = sand * mix(vec3(0.70, 0.88, 0.94), vec3(0.15, 0.43, 0.61), shade);
-  float light = web(p * 0.55, uTime) + 0.45 * web(p * 0.93 + 4.0, -uTime * 0.8);
+  float light = caustic(vWorld, uTime) + 0.45 * web(p * 0.93 + 4.0, -uTime * 0.8);
   col += vec3(0.50, 0.93, 0.76) * light * 0.50 * (1.0 - 0.78 * shade);
   gl_FragColor = vec4(deepen(col, vWorld), 1.0);
 }
@@ -171,8 +183,7 @@ void main() {
 // The moving surface seen from below: a bright window straight up, mirrored
 // blue towards the horizon, and drifting crests.
 const surfaceFragment = /* glsl */ `
-varying vec3 vWorld;
-void main() {
+void surfaceColor() {
   vec3 v = vWorld - cameraPosition;
   vec3 dir = normalize(v);
   vec2 p = vWorld.xz;
@@ -184,6 +195,17 @@ void main() {
   col += vec3(1.0, 0.93, 0.68) * pow(max(dot(normalize(dir + vec3(wave.x, 0.0, wave.y) * 0.25), SUN), 0.0), 55.0);
   float fade = 1.0 - exp(-dot(v, v) * 0.0007);
   gl_FragColor = vec4(mix(col, waterColor(dir), fade), 1.0);
+}
+`
+
+// Seabed and water surface are both static planes: one mesh, told apart by height.
+const boundsFragment =
+  sandFragment +
+  surfaceFragment +
+  /* glsl */ `
+void main() {
+  if (vWorld.y < 6.5) sandColor();
+  else surfaceColor();
 }
 `
 
@@ -215,7 +237,11 @@ void main() {
   float breathe = 0.65 + 0.35 * sin(uTime * 0.55 + vPhase * 3.0);
   float d = length(vWorld - cameraPosition);
   // Never wash out a view from inside a shaft.
-  float alpha = edge * fall * streak * breathe * smoothstep(1.5, 8.0, d) * exp(-d * 0.018) * 0.35;
+  float alpha = edge * fall * streak * breathe * smoothstep(1.5, 8.0, d) * exp(-d * 0.018) * 0.42;
+  // Fade cards seen edge-on, brighten towards the surface.
+  vec3 card = cross(dFdx(vWorld), dFdy(vWorld));
+  float face = abs(dot(card, vWorld - cameraPosition)) / max(length(card) * d, 1e-8);
+  alpha *= mix(0.6, 1.2, vUv.y) * smoothstep(0.08, 0.55, face);
   gl_FragColor = vec4(0.62, 0.95, 0.82, alpha);
 }
 `
@@ -419,7 +445,11 @@ export function reefScene(T, scene, arena) {
       // Keep the top flat enough to rest on.
       const offset = ((bump - 0.72) * 0.42 + ledge) * roughness * (dir[1] > 0.9 ? 0.25 : 1)
       const q = core.map((v, k) => v + dir[k] * (radius + Math.max(-0.28, Math.min(0.08, offset))))
-      position.setXYZ(i, x + q[0], base + h / 2 + q[1], z + q[2])
+      // Only distant rock tapers and bends, playable cover keeps its shape.
+      const far = roughness > 1
+      const slim = far ? 1 - 0.35 * (q[1] / h + 0.5) : 1
+      const bend = far ? Math.sin(wy * 0.6 + x) * 0.35 : 0
+      position.setXYZ(i, x + q[0] * slim + bend, base + h / 2 + q[1], z + q[2] * slim)
       normal.setXYZ(i, ...dir)
       const layer = Math.floor(noise(wx * 0.22, wy * 1.15, wz * 0.22) * 9) % strata.length
       let color = strata[layer]
@@ -481,11 +511,20 @@ export function reefScene(T, scene, arena) {
   const shade = new T.DataTexture(pixels, resolution, resolution, T.RedFormat)
   shade.minFilter = shade.magFilter = T.LinearFilter
   shade.needsUpdate = true
-  const sand = material(plainVertex, sandFragment)
+  const sand = material(plainVertex, boundsFragment)
   sand.uniforms.uShade = { value: shade }
   sand.addEventListener('dispose', () => shade.dispose())
-  add(flat(-0.01, 150, -1), sand, 'sand')
-  add(flat(surfaceHeight, 150, 1), material(plainVertex, surfaceFragment), 'surface')
+  const planes = [flat(-0.01, 150, -1), flat(surfaceHeight, 150, 1)].map((g) => g.toNonIndexed())
+  const bounds = new T.BufferGeometry()
+  bounds.setAttribute(
+    'position',
+    new T.Float32BufferAttribute(
+      planes.flatMap((g) => Array.from(g.attributes.position.array)),
+      3,
+    ),
+  )
+  for (const g of planes) g.dispose()
+  add(bounds, sand, 'sand')
 
   // --- rock: cover, tunnels, arch and the surrounding reef wall -------------
   const rocks = []
@@ -712,6 +751,69 @@ export function reefScene(T, scene, arena) {
   instances(branching(), living, colonies[0], 'staghorn')
   instances(tubes(), living, colonies[1], 'sponges')
   instances(brain(), living, colonies[2], 'brains')
+
+  // Sea fans and seagrass use their own random stream, so older scenery stays put.
+  const sprout = random(9173)
+  function seaFan() {
+    const parts = []
+    const grow = (x, y, angle, length, radius, depth) => {
+      const geo = new T.CylinderGeometry(radius * 0.7, radius, length, 3, 1, true)
+      geo.translate(0, length / 2, 0)
+      geo.rotateZ(-angle)
+      geo.translate(x, y, 0)
+      parts.push(paint(geo, white, depth ? 0 : 0.35, (v) => 0.55 + v * 0.5))
+      if (!depth) return
+      for (const k of [-1, 1])
+        grow(
+          x + Math.sin(angle) * length,
+          y + Math.cos(angle) * length,
+          angle + k * (0.3 + sprout() * 0.16),
+          length * 0.82,
+          radius * 0.72,
+          depth - 1,
+        )
+    }
+    grow(0, 0, 0, 0.26, 0.032, 4)
+    return merge(parts)
+  }
+  function grass() {
+    const parts = []
+    for (let i = 0; i < 6; i++) {
+      const geo = new T.PlaneGeometry(0.055, 0.5, 1, 4)
+      geo.translate(0, 0.25, 0)
+      const { position } = geo.attributes
+      for (let j = 0; j < position.count; j++) {
+        const y = position.getY(j)
+        position.setXYZ(j, position.getX(j) * (1 - y * 1.7), y, y * y * 0.7)
+      }
+      geo.rotateY(i * 2.4)
+      geo.translate(Math.sin(i * 2.4) * 0.12, 0, Math.cos(i * 2.4) * 0.12)
+      geo.computeVertexNormals()
+      parts.push(paint(geo, white, 0, (v) => 0.5 + v))
+    }
+    return merge(parts)
+  }
+  const fans = [],
+    tufts = []
+  const open = (x, z) =>
+    layouts[arena].pads.every((p) => Math.hypot(p[0] - x, p[1] - z) > 2.2) &&
+    lanes[arena].boosts.every((p) => Math.hypot(p[0] - x, p[1] - z) > 3.5)
+  for (const [x, z, w, d] of walls.slice(4))
+    for (let i = 0; i < 12; i++) {
+      const a = sprout() * tau
+      const px = x + Math.sin(a) * (w * 0.55 + 0.3),
+        pz = z + Math.cos(a) * (d * 0.55 + 0.3)
+      if (!open(px, pz)) continue
+      const item = [px, -0.03, pz, 0.65 + sprout() * 0.45]
+      if (i % 4) tufts.push([...item, rgb(i % 2 ? '#4fa565' : '#8fae4e'), sprout() * tau])
+      else fans.push([...item, hues[Math.floor(sprout() * hues.length)], sprout() * tau])
+    }
+  instances(seaFan(), living, fans, 'sea-fans')
+  const meadow = material(solidVertex, solidFragment, {
+    side: T.DoubleSide,
+    defines: { TINT: '', SWAY: '0.3' },
+  })
+  instances(grass(), meadow, tufts, 'seagrass')
 
   // Kelp forests along the rim and in the corners, clear of the fighting lanes.
   function frond() {

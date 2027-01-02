@@ -112,6 +112,43 @@ function stain(T, gun, palette) {
   })
 }
 
+// Rounded stand-ins for the unit cube, shared by all reef weapons.
+let shapes
+function softShape(T, a, e) {
+  const geo = new T.BoxGeometry(1, 1, 1, 4, 4, 4)
+  geo.clearGroups()
+  const { position, normal } = geo.attributes
+  const shade = []
+  for (let i = 0; i < position.count; i++) {
+    const p = [position.getX(i), position.getY(i), position.getZ(i)]
+    const [x, y, z] = p.map(Math.abs)
+    const r = (x ** a + y ** a) ** (1 / a)
+    const k = 0.5 / (r ** e + z ** e) ** (1 / e)
+    position.setXYZ(i, p[0] * k, p[1] * k, p[2] * k)
+    const n = [r ** (e - a) * x ** (a - 1), r ** (e - a) * y ** (a - 1), z ** (e - 1)]
+    const length = Math.hypot(...n) || 1
+    n.forEach((v, j) => (n[j] = (Math.sign(p[j]) * v) / length))
+    normal.setXYZ(i, ...n)
+    const light = Math.min(1, 0.78 + 0.22 * n[1] + 0.12 * n[2])
+    shade.push(light, light, light)
+  }
+  geo.setAttribute('color', new T.Float32BufferAttribute(shade, 3))
+  return geo
+}
+const soft = (T) => (shapes ??= { pebble: softShape(T, 3.4, 3.4), barrel: softShape(T, 2, 6) })
+function soften(T, gun) {
+  const { pebble, barrel } = soft(T)
+  gun.traverse((node) => {
+    if (!node.isMesh || node.geometry.type !== 'BoxGeometry') return
+    const { width, height, depth } = node.geometry.parameters
+    if (width !== 1 || height !== 1 || depth !== 1) return
+    const { x, y, z } = node.scale
+    const wide = Math.max(x, y)
+    const tube = !node.isInstancedMesh && z > wide * 1.2 && wide < Math.min(x, y) * 1.5
+    node.geometry = tube ? barrel : pebble
+  })
+}
+
 // Receiver anchor (mm) and ornament scale for each silhouette. All anchors
 // sit behind the muzzle and outside the moving parts' swept paths.
 const anchors = [
@@ -136,6 +173,7 @@ const anchors = [
 export function customizeWeapon(T, gun, id, theme, playerColor) {
   if (!Object.hasOwn(finish, theme) || !anchors[id]) return
   const palette = finish[theme]
+  if (theme === 'reef') soften(T, gun)
   stain(T, gun, palette)
   const [ink, body, edge, gold, light] = palette
   const white = '#fff8e4',
@@ -344,11 +382,11 @@ export function customizeWeapon(T, gun, id, theme, playerColor) {
     box(0, -93, 151, 119, 15, 16, edge)
     for (const k of [-1, 1]) box(k * 52, -93, 162, 9, 9, 7, gold, 0.785)
   }
-  const geo = new T.BoxGeometry()
+  const geo = theme === 'reef' ? soft(T).pebble : new T.BoxGeometry()
   const rgb = []
   for (const amount of [0.72, 0.83, 1, 0.55, 1, 0.7])
     for (let j = 0; j < 4; j++) rgb.push(amount, amount, amount)
-  geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
+  if (theme !== 'reef') geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
   const mesh = new T.InstancedMesh(geo, new T.MeshBasicMaterial({ vertexColors: true }), parts.length)
   const part = new T.Object3D(),
     tint = new T.Color()
