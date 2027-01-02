@@ -63,10 +63,15 @@ float caustic(vec3 world, float t) {
 }
 vec3 waterColor(vec3 dir) {
   float up = clamp(dir.y, -1.0, 1.0);
-  vec3 c = mix(vec3(0.015, 0.13, 0.23), vec3(0.035, 0.34, 0.49), smoothstep(-0.35, 0.12, up));
-  c = mix(c, vec3(0.27, 0.72, 0.80), smoothstep(0.08, 0.92, up));
+  vec3 c = mix(vec3(0.012, 0.11, 0.20), vec3(0.05, 0.39, 0.53), smoothstep(-0.35, 0.16, up));
+  c = mix(c, vec3(0.36, 0.79, 0.85), smoothstep(0.10, 0.90, up));
   c *= mix(0.88, 1.12, clamp(cameraPosition.y / 13.0, 0.0, 1.0));
-  return c + vec3(0.45, 0.48, 0.34) * pow(max(dot(dir, SUN), 0.0), 10.0) * 0.55;
+  float toSun = max(dot(dir, SUN), 0.0);
+  vec3 east = normalize(cross(SUN, vec3(0.0, 0.0, 1.0)));
+  vec2 ring = normalize(vec2(dot(dir, east), dot(dir, cross(SUN, east))) + 0.00001);
+  float fan = 0.65 * valueNoise(ring * 4.0 + uTime * 0.07) + 0.35 * valueNoise(ring * 11.0 - uTime * 0.09);
+  c *= 1.0 + (fan - 0.5) * 0.85 * smoothstep(0.05, 0.75, toSun) * smoothstep(-0.15, 0.35, up);
+  return c + vec3(0.28, 0.35, 0.27) * pow(toSun, 3.0) * 0.6 + vec3(0.30, 0.30, 0.22) * pow(toSun, 14.0);
 }
 // Red light fades first, then everything dissolves into the blue.
 vec3 deepen(vec3 col, vec3 world) {
@@ -118,9 +123,32 @@ varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vColor;
 varying float vGlow;
+float relief(vec2 r) {
+  return valueNoise(r * 2.3) * 0.6 + valueNoise(r * 6.1) * 0.3 + valueNoise(r * 15.0) * 0.1;
+}
 void main() {
   vec3 n = normalize(vNormal);
   if (!gl_FrontFacing) n = -n;
+  #ifdef LEAF
+  float eyeGap = length(vWorld - cameraPosition);
+  float keep = smoothstep(2.4, 4.6, eyeGap);
+  vec2 cell = mod(floor(gl_FragCoord.xy), 4.0);
+  vec2 coarse = floor(cell * 0.5);
+  float grid = fract(coarse.x * 0.5 + coarse.y * coarse.y * 0.75) * 0.25 + fract(cell.x * 0.5 + cell.y * cell.y * 0.75) + 0.03125;
+  if (keep < 0.2 || grid > keep) discard;
+  vec3 look = normalize(vWorld - cameraPosition);
+  float across = abs(vGlow);
+  float direct = abs(dot(n, SUN));
+  float high = smoothstep(0.0, 9.0, vWorld.y);
+  float through = pow(max(dot(look, SUN), 0.0), 2.0);
+  float mottle = valueNoise(vWorld.xz * 2.1 + vWorld.y * 1.3);
+  vec3 blade = vColor * (vec3(0.16, 0.30, 0.40) + vec3(0.75, 0.88, 0.55) * direct * (0.2 + 0.6 * high));
+  blade *= (0.62 + 0.76 * mottle) * (0.70 + 0.30 * smoothstep(0.02, 0.35, across));
+  blade += mix(vec3(0.04, 0.30, 0.28), vec3(0.46, 0.40, 0.07), mottle) * (0.10 + through) * (0.25 + 0.75 * high) * (0.35 + 0.65 * across);
+  blade += vec3(0.20, 0.40, 0.30) * caustic(vWorld, uTime) * direct * 0.2;
+  gl_FragColor = vec4(deepen(blade, vWorld), 1.0);
+  return;
+  #endif
   // Pitted stone without textures.
   vec2 q = vWorld.xz * 2.3 + vWorld.y * vec2(1.7, -1.9);
   float grain = valueNoise(q);
@@ -132,12 +160,33 @@ void main() {
   float floorShade = mix(0.58, 1.0, smoothstep(0.0, 1.7, vWorld.y));
   // Raking light catches strata and eroded ridges without a texture fetch.
   float strata = sin(vWorld.y * 13.0 + 6.0 * valueNoise(vWorld.xz * 0.6) + 2.2 * grain);
-  base *= 1.0 + 0.08 * strata - 0.09 * smoothstep(0.65, 0.85, pits);
-  vec3 col = base * (ambient + vec3(0.88, 0.90, 0.70) * sun * 0.75) * floorShade;
+  float bands = 0.08;
+  #ifdef ROCK
+  bands = 0.04;
+  #endif
+  base *= 1.0 + bands * strata - 0.09 * smoothstep(0.65, 0.85, pits);
+  #ifdef ROCK
+  vec3 axis = abs(n);
+  vec2 r = axis.y > 0.6 ? vWorld.xz : (axis.x > axis.z ? vWorld.zy : vWorld.xy);
+  float h = relief(r);
+  vec2 slope = vec2(relief(r + vec2(0.06, 0.0)) - h, relief(r + vec2(0.0, 0.06)) - h) * 7.0;
+  vec3 tilt = axis.y > 0.6 ? vec3(slope.x, 0.0, slope.y) : (axis.x > axis.z ? vec3(0.0, slope.y, slope.x) : vec3(slope, 0.0));
+  bumped = normalize(n - tilt);
+  sun = max(dot(bumped, SUN), 0.0);
+  ambient = mix(vec3(0.22, 0.30, 0.48), vec3(0.54, 0.76, 0.80), bumped.y * 0.5 + 0.5);
+  float crack = abs(valueNoise(r * 1.7 + valueNoise(r * 4.1) * 1.9) - 0.5);
+  float gap = smoothstep(0.50, 0.78, valueNoise(r * 1.1 + 53.0));
+  float crevice = (1.0 - smoothstep(0.0, 0.015 + 0.06 * gap, crack)) * gap;
+  float growth = smoothstep(0.46, 0.72, valueNoise(r * 0.8 + 31.0) * 0.65 + valueNoise(r * 4.3) * 0.35);
+  growth = min(1.0, growth * mix(0.5, 1.3, smoothstep(0.0, 0.8, n.y)));
+  base = mix(base, mix(vec3(0.12, 0.30, 0.17), vec3(0.38, 0.22, 0.30), valueNoise(r * 0.35)), growth * 0.75);
+  base *= (1.0 - 0.45 * crevice) * (0.74 + 0.34 * valueNoise(r * 6.0) + 0.20 * valueNoise(r * 17.0));
+  #endif
+  vec3 col = base * (ambient + vec3(0.88, 0.90, 0.70) * sun * 0.75) * floorShade * mix(0.68, 1.0, smoothstep(0.0, 2.2, vWorld.y));
   float facing = smoothstep(-0.15, 0.85, n.y);
-  col += vec3(0.48, 0.92, 0.78) * caustic(vWorld, uTime) * facing * 0.42;
+  col += vec3(0.48, 0.92, 0.78) * caustic(vWorld, uTime) * facing * 0.28;
   float rim = pow(max(0.0, 1.0 - abs(dot(n, normalize(cameraPosition - vWorld)))), 3.0);
-  col += (vColor * 0.35 + vec3(0.03, 0.12, 0.13)) * rim * 0.55;
+  col += (vColor * 0.35 + vec3(0.03, 0.12, 0.13)) * rim * 0.24;
   float pulse = 0.82 + 0.3 * sin(uTime * 1.9 + vWorld.x * 1.7 + vWorld.z * 1.3);
   col = mix(col, vColor * 1.35 * pulse, clamp(vGlow, 0.0, 1.0));
   gl_FragColor = vec4(deepen(col, vWorld), 1.0);
@@ -153,13 +202,15 @@ void sandColor() {
   float ripple = sin(p.x * 3.1 + p.y * 1.2 + warp * 1.7);
   float patches = valueNoise(p * 0.17 + 3.0);
   vec3 sand = mix(vec3(0.66, 0.57, 0.40), vec3(0.87, 0.79, 0.57), patches);
-  sand *= 0.91 + 0.09 * ripple + 0.16 * (valueNoise(p * 9.0) - 0.5);
+  float fine = 1.0 - smoothstep(9.0, 28.0, length(vWorld - cameraPosition));
+  float crest = sin(p.x * 9.0 + p.y * 3.5 + warp * 1.7);
+  sand *= 0.82 + 0.12 * ripple + 0.30 * fine * smoothstep(-0.2, 0.7, crest) + 0.18 * (valueNoise(p * 9.0) - 0.5);
   sand = mix(sand, vec3(0.28, 0.43, 0.40), smoothstep(0.62, 0.85, valueNoise(p * 0.31 + 19.0)) * 0.6);
   // Contact shadows and sun occlusion baked from the actual collision hulls.
   float shade = texture2D(uShade, p / 60.0 + 0.5).r;
   vec3 col = sand * mix(vec3(0.70, 0.88, 0.94), vec3(0.15, 0.43, 0.61), shade);
   float light = caustic(vWorld, uTime) + 0.45 * web(p * 0.93 + 4.0, -uTime * 0.8);
-  col += vec3(0.50, 0.93, 0.76) * light * 0.50 * (1.0 - 0.78 * shade);
+  col += vec3(0.50, 0.93, 0.76) * light * 0.26 * (1.0 - 0.78 * shade);
   gl_FragColor = vec4(deepen(col, vWorld), 1.0);
 }
 `
@@ -188,11 +239,17 @@ void surfaceColor() {
   vec3 dir = normalize(v);
   vec2 p = vWorld.xz;
   vec2 wave = vec2(valueNoise(p * 0.31 + vec2(uTime * 0.35, 0.0)), valueNoise(p * 0.29 - vec2(0.0, uTime * 0.3))) - 0.5;
-  float overhead = smoothstep(0.50, 0.88, dir.y + (wave.x + wave.y) * 0.22);
-  vec3 col = mix(vec3(0.04, 0.34, 0.48), vec3(0.55, 0.92, 0.93), overhead);
-  float crest = web(p * 0.42 + wave * 2.0, uTime * 1.4) + 0.6 * web(p * 0.88 + wave, -uTime);
-  col += vec3(0.75, 0.95, 0.82) * crest * (0.22 + 0.45 * overhead);
-  col += vec3(1.0, 0.93, 0.68) * pow(max(dot(normalize(dir + vec3(wave.x, 0.0, wave.y) * 0.25), SUN), 0.0), 55.0);
+  float ripple = valueNoise(p * vec2(0.9, 1.5) + wave * 3.0 + vec2(uTime * 0.5, -uTime * 0.35));
+  float chop = valueNoise(p * vec2(2.7, 1.9) - wave * 4.0 - vec2(uTime * 0.4, uTime * 0.55));
+  float swell = valueNoise(p * 0.24 + wave * 1.5 - vec2(uTime * 0.12, 0.0));
+  float sunward = max(dot(normalize(dir + vec3(wave.x, 0.0, wave.y) * 0.3), SUN), 0.0);
+  vec3 col = waterColor(dir);
+  float opening = smoothstep(0.35, 0.95, dir.y + (swell - 0.5) * 0.35);
+  col = mix(col, vec3(0.50, 0.86, 0.90), opening * 0.55);
+  col *= 0.70 + 0.20 * swell + 0.26 * ripple + 0.18 * chop;
+  col += vec3(0.16, 0.24, 0.22) * smoothstep(0.55, 0.85, ripple * 0.6 + chop * 0.4) * (0.35 + opening);
+  col += vec3(0.50, 0.58, 0.46) * pow(sunward, 6.0) * (0.25 + 0.6 * ripple);
+  col += vec3(0.45, 0.42, 0.32) * pow(sunward, 40.0) * smoothstep(0.3, 0.8, chop);
   float fade = 1.0 - exp(-dot(v, v) * 0.0007);
   gl_FragColor = vec4(mix(col, waterColor(dir), fade), 1.0);
 }
@@ -230,19 +287,20 @@ varying vec3 vWorld;
 varying vec2 vUv;
 varying float vPhase;
 void main() {
-  float edge = pow(max(0.0, 1.0 - abs(vUv.x * 2.0 - 1.0)), 1.6);
-  float fall = smoothstep(0.0, 0.35, vUv.y) * (1.0 - smoothstep(0.93, 1.0, vUv.y));
-  float streak = 0.38 + 0.48 * valueNoise(vec2(vUv.x * 5.0 + vPhase, uTime * 0.22))
-                 + 0.34 * valueNoise(vec2(vUv.x * 28.0 + vPhase, uTime * 0.48));
-  float breathe = 0.65 + 0.35 * sin(uTime * 0.55 + vPhase * 3.0);
+  float edge = smoothstep(0.0, 1.0, 1.0 - abs(vUv.x * 2.0 - 1.0));
+  edge *= edge;
+  float fall = smoothstep(0.0, 0.75, vUv.y) * (1.0 - smoothstep(0.90, 1.0, vUv.y));
+  float streak = 0.25 + 0.75 * valueNoise(vec2(vUv.x * 3.0 + vPhase, uTime * 0.14))
+                 + 0.18 * valueNoise(vec2(vUv.x * 9.0 + vPhase, uTime * 0.3));
+  float breathe = 0.75 + 0.25 * sin(uTime * 0.4 + vPhase * 3.0);
   float d = length(vWorld - cameraPosition);
   // Never wash out a view from inside a shaft.
-  float alpha = edge * fall * streak * breathe * smoothstep(1.5, 8.0, d) * exp(-d * 0.018) * 0.42;
+  float alpha = edge * fall * streak * breathe * smoothstep(2.0, 11.0, d) * exp(-d * 0.015) * 0.27;
   // Fade cards seen edge-on, brighten towards the surface.
   vec3 card = cross(dFdx(vWorld), dFdy(vWorld));
   float face = abs(dot(card, vWorld - cameraPosition)) / max(length(card) * d, 1e-8);
   alpha *= mix(0.6, 1.2, vUv.y) * smoothstep(0.08, 0.55, face);
-  gl_FragColor = vec4(0.62, 0.95, 0.82, alpha);
+  gl_FragColor = vec4(mix(vec3(0.20, 0.62, 0.78), vec3(0.70, 0.95, 0.86), vUv.y), alpha);
 }
 `
 
@@ -300,7 +358,7 @@ void main() {
     p.y += uTime * (0.05 + 0.08 * aSeed.y);
     p.x = mod(p.x + 30.0, 60.0) - 30.0;
     p.y = mod(p.y, 12.5);
-    vFade = 0.5;
+    vFade = 0.4 + 1.2 * step(0.9, aSeed.z);
   } else if (vKind < 1.5) {
     float f = fract(aSeed.x + uTime * (0.16 + 0.1 * aSeed.y));
     p.x += sin(f * 17.0 + aSeed.z * 6.3) * (0.15 + f * 0.35);
@@ -360,14 +418,15 @@ export function reefScene(T, scene, arena) {
       fragmentShader: common + fragmentShader,
       ...options,
     })
-  const stone = material(solidVertex, solidFragment, { side: T.DoubleSide })
+  const stone = material(solidVertex, solidFragment, { side: T.DoubleSide, defines: { ROCK: '' } })
+  const shell = material(solidVertex, solidFragment, { side: T.DoubleSide })
   const living = material(solidVertex, solidFragment, {
     side: T.DoubleSide,
     defines: { TINT: '', SWAY: '0.035' },
   })
   const weed = material(solidVertex, solidFragment, {
     side: T.DoubleSide,
-    defines: { TINT: '', SWAY: '0.022' },
+    defines: { TINT: '', LEAF: '', SWAY: '0.007' },
   })
 
   // --- geometry helpers ------------------------------------------------------
@@ -417,8 +476,8 @@ export function reefScene(T, scene, arena) {
   }
 
   // Keep the large faces flat for collision cues and round off exposed corners.
-  const strata = [rgb('#3d7077'), rgb('#5b8582'), rgb('#7c6f86'), rgb('#9a8a78'), rgb('#456a86')]
-  const crown = [rgb('#c98b86'), rgb('#8fae72'), rgb('#b27fa8'), rgb('#d1a66c')]
+  const strata = [rgb('#36595b'), rgb('#4d6a64'), rgb('#5c5862'), rgb('#716b5b'), rgb('#355261')]
+  const crown = [rgb('#8d6b68'), rgb('#647c4e'), rgb('#76607a'), rgb('#8e774f')]
   function rock(x, base, z, w, h, d, roughness = 1) {
     // Distant, rougher rock gets fewer vertices.
     const cell = roughness > 1 ? 1.3 : 0.55
@@ -719,7 +778,7 @@ export function reefScene(T, scene, arena) {
     scene.add(mesh)
     return mesh
   }
-  const hues = ['#ff6f7d', '#ff9f55', '#e97bd9', '#8e7dff', '#42d9c8', '#ffd564', '#ff5ca8'].map(rgb)
+  const hues = ['#c4737a', '#bd8a62', '#a7749f', '#7c74b4', '#4e9a94', '#b9a068', '#b26684'].map(rgb)
   const hue = () => hues[Math.floor(rand() * hues.length)]
   const colonies = [[], [], []]
   const plant = (x, y, z, size) =>
@@ -817,35 +876,106 @@ export function reefScene(T, scene, arena) {
 
   // Kelp forests along the rim and in the corners, clear of the fighting lanes.
   function frond() {
-    const parts = []
-    for (let s = 0; s < 3; s++) {
-      const geo = new T.PlaneGeometry(0.2, 5, 2, 20)
-      geo.translate(0, 2.5, 0)
-      const { position } = geo.attributes
-      for (let i = 0; i < position.count; i++) {
-        const y = position.getY(i)
-        const leaf = 0.55 + Math.abs(Math.sin(y * 4 + s)) * 1.25
-        position.setXYZ(
-          i,
-          position.getX(i) * leaf * (1 - y / 7) + Math.sin(y * 1.4 + s * 2) * 0.18 + (s - 1) * 0.22,
-          y * (1 - s * 0.14),
-          Math.cos(y * 1.1 + s) * 0.14,
-        )
+    const bits = random(7717)
+    const points = [],
+      edges = [],
+      normals = []
+    const tri = (...corners) => {
+      for (const [p, edge, n] of corners) {
+        points.push(...p)
+        edges.push(edge)
+        normals.push(...n)
       }
-      geo.computeVertexNormals()
-      parts.push(paint(geo, white, 0, (y) => 0.5 + y * 0.14))
     }
-    return merge(parts)
+    const wood = (...corners) => tri(...corners.map((p) => [p, 0, [0.7, 0.2, 0.7]]))
+    const shift = (p, axis, k) => p.map((v, j) => (j === axis ? v + k : v))
+    // height, bend phase and foot offset of each stem
+    for (const [height, phase, ox, oz] of [
+      [8, 0, 0, 0],
+      [5.6, 2.4, 0.38, -0.25],
+      [6.8, 4.5, -0.3, -0.3],
+    ]) {
+      const stem = (y) => [
+        Math.sin(y * 0.55 + phase) * 0.28 + ox + y * y * 0.008,
+        y,
+        Math.cos(y * 0.45 + phase) * 0.24 + oz,
+      ]
+      for (let i = 0; i < 6; i++) {
+        const a = stem((height * i) / 6),
+          b = stem((height * (i + 1)) / 6)
+        for (const axis of [0, 2]) {
+          wood(shift(a, axis, -0.035), shift(a, axis, 0.035), shift(b, axis, 0.025))
+          wood(shift(a, axis, -0.035), shift(b, axis, 0.025), shift(b, axis, -0.025))
+        }
+      }
+      for (let i = 0; i < 64; i++) {
+        const t = (i + bits()) / 64
+        const from = stem(height * t)
+        const turn = i * 2.4 + bits()
+        const long = (0.4 + bits() * 0.5) * (1 - 0.35 * t)
+        const wide = long * 0.2
+        const twist = bits() - 0.5
+        const dx = Math.sin(turn),
+          dz = Math.cos(turn)
+        const rise = 0.4 + bits() * 0.6
+        const point = (u, edge, lift = 0) => {
+          const s = rise - 0.8 * u
+          return [
+            [
+              from[0] + dx * long * u * 0.8 + dz * edge * wide,
+              from[1] + long * (u * rise - u * u * 0.4) + wide * lift,
+              from[2] + dz * long * u * 0.8 - dx * edge * wide,
+            ],
+            edge,
+            [-dx * s - dz * edge * 0.5, 0.8, -dz * s + dx * edge * 0.5],
+          ]
+        }
+        const a = point(0, 0),
+          b = point(0.4, -1, 0.4 + twist),
+          c = point(0.4, 1, 0.4 - twist),
+          m = point(0.5, 0, -0.4),
+          f = point(1, 0)
+        tri(a, b, m)
+        tri(a, m, c)
+        tri(b, f, m)
+        tri(m, f, c)
+      }
+    }
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    geo.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
+    const leaves = paint(geo, white, 0, (y) => 0.6 + y * 0.07)
+    leaves.attributes.aGlow.array.set(edges)
+    return leaves
   }
   const kelp = []
-  const greens = ['#5f9c3f', '#3f8b59', '#8a9a35'].map(rgb)
-  for (let i = 0; i < 190; i++) {
-    const a = rand() * tau,
-      reach = i < 150 ? 27.2 + rand() * 7 : 24.3 + rand() * 1.2
-    const r = reach / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a)))
-    const size = i < 150 ? 0.8 + rand() * 1.1 : 0.4 + rand() * 0.3
-    kelp.push([Math.sin(a) * r, 0, Math.cos(a) * r, size, greens[i % 3], rand() * tau])
+  const greens = ['#638c34', '#367456', '#92862c'].map(rgb)
+  const drift = random(5531)
+  const clear = (x, z) =>
+    open(x, z) &&
+    (layouts[arena].items ?? []).every((p) => Math.hypot(p[0] - x, p[1] - z) > 1.8) &&
+    [...walls.slice(4), ...platforms].every(
+      ([a, b, w, d]) => Math.abs(x - a) > w / 2 + 0.3 || Math.abs(z - b) > d / 2 + 0.3,
+    )
+  const grove = (x, z, count, spread, least, extra) => {
+    for (let i = 0; i < count; i++) {
+      const px = x + (drift() - 0.5) * spread,
+        pz = z + (drift() - 0.5) * spread
+      if (clear(px, pz)) kelp.push([px, 0, pz, least + drift() * extra, greens[i % 3], drift() * tau])
+    }
   }
+  const ringed = (a, reach) => {
+    const r = reach / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a)))
+    return [Math.sin(a) * r, Math.cos(a) * r]
+  }
+  for (let i = 0; i < 24; i++)
+    grove(...ringed(((i + drift() * 0.6) / 24) * tau, 23.8 + drift() * 1.2), 6, 1.6, 0.7, 0.8)
+  for (const [x, z, w, d] of walls.slice(4)) {
+    const far = Math.max(Math.abs(x), Math.abs(z)) || 1
+    for (const k of [-1, 1])
+      grove(x - ((k * z) / far) * (w / 2 + 1.2), z + ((k * x) / far) * (d / 2 + 1.2), 5, 0.9, 0.55, 0.6)
+  }
+  for (let i = 0; i < 45; i++) grove(...ringed(drift() * tau, 27.2 + drift() * 7), 1, 0, 1, 0.7)
   instances(frond(), weed, kelp, 'kelp')
 
   // --- fish and rays ---------------------------------------------------------
@@ -934,10 +1064,10 @@ export function reefScene(T, scene, arena) {
 
   // --- slanting light shafts ---------------------------------------------------
   const shaft = { position: [], uv: [], aPhase: [] }
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 22; i++) {
     const x = i === 0 ? 0 : (rand() - 0.5) * 48,
       z = i === 0 ? 0 : (rand() - 0.5) * 48,
-      width = i === 0 ? 4.5 : 1 + rand() * 2.4
+      width = i === 0 ? 7 : 2.5 + rand() * rand() * 6
     const lean = [(0.31 / 0.9) * surfaceHeight, (0.31 / 0.9) * surfaceHeight]
     const phase = rand() * tau
     for (const [ax, az] of [
@@ -986,7 +1116,7 @@ export function reefScene(T, scene, arena) {
     motes.aSeed.push(rand(), rand(), rand(), rand())
     motes.aData.push(kind, dx, dz, 0)
   }
-  for (let i = 0; i < 1300; i++) mote((rand() - 0.5) * 60, rand() * 12.5, (rand() - 0.5) * 60, 0)
+  for (let i = 0; i < 1900; i++) mote((rand() - 0.5) * 60, rand() * 12.5, (rand() - 0.5) * 60, 0)
   for (const [x, z] of layouts[arena].pads) for (let i = 0; i < 42; i++) mote(x, 0.1, z, 1)
   for (const [x, z, dx, dz] of lanes[arena].boosts) for (let i = 0; i < 44; i++) mote(x, 0, z, 2, dx, dz)
   mote(...landmark, 3)
@@ -1036,7 +1166,7 @@ export function reefScene(T, scene, arena) {
       }
       turtleShape = merge(parts)
     }
-    return new T.Mesh(turtleShape, stone)
+    return new T.Mesh(turtleShape, shell)
   }
 
   // Give the rounded reef props the same water light as their surroundings.
